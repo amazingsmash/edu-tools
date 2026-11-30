@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build a sample and compare its distribution with that of a finite population.">
+  <title>From Population to Sample · Edu Tools</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --fg: #14243e;
+      --fg-muted: #64748b;
+      --accent: #1475bb;
+      --accent-strong: #005e9f;
+      --border: #dfe7f1;
+      --card-radius: 22px;
+      --shadow: 0 12px 38px rgba(24, 49, 83, .055);
+      --font-stack: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+      --sample: #1378b8;
+      --sample-light: #eaf2f9;
+      --population: #087e7a;
+      --population-light: #edf7f8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 0 24px 56px;
+      background: radial-gradient(circle at 10% 0%, #e8f2fd 0, transparent 32%), var(--bg);
+      color: var(--fg);
+      font: 15px/1.5 var(--font-stack);
+    }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    main { width: min(1200px, 100%); margin-inline: auto; }
+    .site-header {
+      min-height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 22px;
+      border-bottom: 1px solid #dce6f0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; }
+    .brand img { object-fit: contain; width: 42px; height: 43px; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-text strong { color: #173f7b; font-size: 1.15rem; letter-spacing: -.035em; }
+    .brand-text small { margin-top: 4px; color: var(--fg-muted); font-size: .69rem; letter-spacing: .035em; }
+    .header-actions { display: flex; align-items: center; gap: clamp(12px, 3vw, 38px); }
+    .top-nav { display: flex; align-items: center; gap: clamp(12px, 3vw, 42px); }
+    .top-nav a { color: #51627c; font-size: .86rem; font-weight: 650; text-decoration: none; }
+    .top-nav a:hover, .top-nav a:focus-visible { color: var(--accent); }
+    .language-toggle {
+      min-width: 51px;
+      padding: 8px 13px;
+      border: 1px solid #c8dced;
+      border-radius: 999px;
+      background: #fff;
+      color: #165b91;
+      font: 750 .8rem var(--font-stack);
+      cursor: pointer;
+    }
+    .language-toggle:hover, .language-toggle:focus-visible { background: #eaf5fc; border-color: #65acd6; }
+    .intro { padding-block: 27px 22px; }
+    .phase {
+      margin: 0 0 5px;
+      color: var(--accent-strong);
+      font-size: .72rem;
+      font-weight: 850;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      color: #173354;
+      font-size: clamp(2.1rem, 4vw, 3rem);
+      line-height: 1.15;
+      font-weight: 750;
+      letter-spacing: -.035em;
+    }
+    .intro p:last-child { margin: 10px 0 0; color: var(--fg-muted); max-width: 73ch; }
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.85fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .panel {
+      min-width: 0;
+      padding: clamp(22px, 2.6vw, 32px);
+      background: #fff;
+      border: 1px solid #e1e8f1;
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow);
+      scroll-margin-top: 16px;
+    }
+    .panel-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    h2 { margin: 0; color: #173354; font-size: clamp(1.4rem, 2.5vw, 1.95rem); letter-spacing: -.035em; font-weight: 750; }
+    .hint { margin: 4px 0 16px; color: var(--fg-muted); font-size: .88rem; }
+    .total { color: var(--fg-muted); font-weight: 650; font-size: .82rem; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+      color: var(--sample);
+      font-size: .84rem;
+      font-weight: 750;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      height: 7px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 20px;
+      background: #eaf2f9;
+      color: var(--sample);
+    }
+    progress::-webkit-progress-bar { background: #eaf2f9; }
+    progress::-webkit-progress-value { background: var(--sample); border-radius: 20px; }
+    progress::-moz-progress-bar { background: var(--sample); border-radius: 20px; }
+    .population-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 5px;
+      margin-block: 15px 12px;
+    }
+    .item {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 29px;
+      padding: 0;
+      border: 1px solid #dbe5ef;
+      border-radius: 8px;
+      background: #f9fbfe;
+      color: #193d63;
+      cursor: pointer;
+      font-size: .72rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 720;
+    }
+    .item:not([aria-disabled="true"]):hover {
+      background: var(--sample-light);
+      border-color: var(--sample);
+      color: var(--sample);
+    }
+    .item.taken {
+      background: #fafcfd;
+      border-color: var(--border);
+      border-style: dashed;
+      color: #64768b;
+      cursor: default;
+    }
+    .item.pending { background: var(--sample-light); border-color: var(--sample); color: var(--sample); cursor: progress; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .action {
+      padding: 8px 11px;
+      border: 1px solid #d9e7f2;
+      border-radius: 9px;
+      background: var(--sample-light);
+      color: #3d6689;
+      cursor: pointer;
+      font-size: .79rem;
+      font-weight: 720;
+    }
+    .action.primary { background: var(--sample); border-color: var(--sample); color: #fff; }
+    .action:hover:not([aria-disabled="true"]) { border-color: var(--accent-strong); box-shadow: 0 5px 12px rgba(11, 100, 165, .18); }
+    .action[aria-disabled="true"] { opacity: .45; cursor: default; }
+    #reset { margin-left: auto; color: #a34c43; background: #fff1ef; border-color: #f8d7d2; }
+    .feedback { min-height: 2.8em; margin: 12px 0 6px; color: var(--fg-muted); font-size: .83rem; }
+    .statistics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 13px;
+    }
+    .stat-card { padding: 11px 13px; border: 1px solid #e3ebf2; border-radius: 11px; }
+    .stat-card.sample { color: #173c68; background: #f9fbfe; }
+    .stat-card.population { color: var(--population); background: var(--population-light); border-color: #d6ecea; }
+    .stat-card h3 { margin: 0 0 4px; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+    .stat-card dl { margin: 0; font-variant-numeric: tabular-nums; }
+    .stat-card dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+    .stat-card dt { font-size: .75rem; }
+    .stat-card dd { margin: 0; font-size: .8rem; font-weight: 750; white-space: nowrap; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      margin: 8px 0 12px;
+      padding: 0;
+      list-style: none;
+      color: #51627c;
+      font-size: .82rem;
+    }
+    .legend li { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border: 1px solid #e3ebf2; border-radius: 9px; background: #f8fbfe; }
+    .key { width: 19px; }
+    .key.sample { height: 9px; background: var(--sample); border-radius: 2px; }
+    .key.population { border-top: 2px dashed var(--population); }
+    .chart-frame { overflow: hidden; border: 1px solid #e0eaf4; border-radius: 14px; background: linear-gradient(180deg, #f5f9fd, #f9fbfe); }
+    canvas { display: block; width: 100%; height: 315px; }
+    .observation {
+      margin: 8px 0 12px;
+      padding: 12px 15px;
+      border-left: 3px solid #78b8e2;
+      border-radius: 4px 9px 9px 4px;
+      background: #f5f9fd;
+      color: #475f77;
+      font-size: .83rem;
+    }
+    details { border-top: 1px solid var(--border); padding-top: 9px; color: var(--fg-muted); font-size: .83rem; }
+    summary { width: fit-content; color: #173354; cursor: pointer; font-weight: 690; }
+    .sample-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; padding: 0; list-style: none; }
+    .sample-list li { padding: 3px 7px; border-radius: 5px; background: var(--sample-light); color: var(--sample); }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; margin-top: 7px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child { text-align: left; }
+    .method { margin-bottom: 2px; }
+    .flying-item {
+      position: fixed;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 27px;
+      border-radius: 7px;
+      background: var(--sample);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(24, 49, 83, .22);
+      font-size: .72rem;
+      font-weight: 750;
+      pointer-events: none;
+    }
+
+    @media (max-width: 780px) {
+      .workbench { grid-template-columns: 1fr; }
+      body { padding: 0 14px 36px; }
+      .site-header { min-height: 72px; gap: 12px; }
+      .brand img { width: 35px; height: 36px; }
+      .header-actions, .top-nav { gap: 12px; }
+      .top-nav a { font-size: .76rem; }
+      .panel { padding: 21px 18px; }
+      .intro { padding-block: 24px 18px; }
+      .item { min-height: 34px; }
+    }
+    @media (max-width: 420px) {
+      .top-nav { display: none; }
+      .population-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+      canvas { height: 285px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="Back to Edu Tools" data-i18n-aria="backToTools">
+        <img src="assets/ulpgc-logo.svg" alt="" width="42" height="43">
+        <span class="brand-text"><strong>ULPGC</strong><small data-i18n="appName">Sampling Simulator</small></span>
+      </a>
+      <div class="header-actions">
+        <nav class="top-nav" aria-label="Main navigation" data-i18n-aria="navigation">
+          <a href="#population-panel" data-i18n="population">Population</a>
+          <a href="#distribution-panel" data-i18n="distribution">Distribution</a>
+        </nav>
+        <button type="button" id="language-toggle" class="language-toggle" lang="es" aria-label="Cambiar a español" title="Cambiar a español">ES</button>
+      </div>
+    </header>
+
+    <header class="intro">
+      <p class="phase" data-i18n="phase">Phase 1 · Sampling without replacement</p>
+      <h1 data-i18n="title">From Population to Sample</h1>
+      <p data-i18n="intro">A group of 60 people completed the same task. Sample their times and compare the sample distribution with that of the full population.</p>
+    </header>
+
+    <div class="workbench">
+      <section class="panel" id="population-panel" aria-labelledby="population-title">
+        <div class="panel-heading">
+          <h2 id="population-title" data-i18n="population">Population</h2>
+          <span class="total" data-i18n="populationSize">60 people</span>
+        </div>
+        <p class="hint" data-i18n="hint">Select a tile to reveal that person's time and add it to the histogram.</p>
+
+        <div class="progress-label">
+          <label for="sample-progress" data-i18n="sample">Sample</label>
+          <span id="sample-count">0 of 60</span>
+        </div>
+        <progress id="sample-progress" max="60" value="0"></progress>
+
+        <div class="population-grid" id="population-grid" role="group" aria-label="People in the population" data-i18n-aria="populationGroup"></div>
+
+        <div class="actions">
+          <button class="action primary" id="draw-one" type="button">+1 at random</button>
+          <button class="action" id="draw-ten" type="button">+10 at random</button>
+          <button class="action" id="reset" type="button" data-i18n="reset">Reset</button>
+        </div>
+        <p class="feedback" id="feedback" role="status">Each person can be sampled once.</p>
+
+        <details>
+          <summary data-i18n="sampleValues">View sample values</summary>
+          <p id="empty-sample" data-i18n="emptySample">The sample is empty.</p>
+          <ul class="sample-list" id="sample-list"></ul>
+        </details>
+      </section>
+
+      <section class="panel" id="distribution-panel" aria-labelledby="chart-title">
+        <h2 id="chart-title" data-i18n="chartTitle">Distribution of task times</h2>
+        <ul class="legend">
+          <li><span class="key sample" aria-hidden="true"></span><span data-i18n="sampleHistogram">Sample histogram</span></li>
+          <li><span class="key population" aria-hidden="true"></span><span data-i18n="populationDistribution">Population distribution</span></li>
+        </ul>
+        <div class="chart-frame">
+          <canvas id="chart" role="img" aria-label="Relative frequencies of task times in five-minute intervals for the sample and the population. The markers below the axis show the mean and one standard deviation on either side." data-i18n-aria="chartLabel" aria-describedby="observation">
+            <span data-i18n="chartFallback">The interval table contains the chart data.</span>
+          </canvas>
+        </div>
+
+        <div class="statistics">
+          <section class="stat-card sample" aria-labelledby="sample-stats-title">
+            <h3 id="sample-stats-title" data-i18n="sample">Sample</h3>
+            <dl>
+              <div><dt data-i18n="mean">Mean</dt><dd id="sample-mean">—</dd></div>
+              <div><dt data-i18n="deviation">Standard deviation</dt><dd id="sample-deviation">—</dd></div>
+            </dl>
+          </section>
+          <section class="stat-card population" aria-labelledby="population-stats-title">
+            <h3 id="population-stats-title" data-i18n="population">Population</h3>
+            <dl>
+              <div><dt data-i18n="mean">Mean</dt><dd id="population-mean"></dd></div>
+              <div><dt data-i18n="deviation">Standard deviation</dt><dd id="population-deviation"></dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <p class="observation" id="observation">The dashed line shows the distribution of task times for all 60 people.</p>
+
+        <details>
+          <summary data-i18n="intervalValues">View interval data</summary>
+          <div class="table-scroll">
+            <table aria-label="Count and percentage by interval" data-i18n-aria="intervalTable">
+              <thead><tr><th scope="col" data-i18n="time">Time (min)</th><th scope="col" data-i18n="sample">Sample</th><th scope="col" data-i18n="population">Population</th></tr></thead>
+              <tbody id="interval-data"></tbody>
+            </table>
+          </div>
+          <p class="method" data-i18n="method">Each bar's height gives the percentage of the sample in its five-minute interval. The dashed line gives the population's percentage for each interval. Standard deviation describes each group and is calculated by dividing the sum of squared deviations by the number of people in that group before taking the square root.</p>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+
+    const minTime = 5;
+    const binWidth = 5;
+    const binCount = 9;
+    const maxTime = minTime + binWidth * binCount;
+    const populationTimes = [
+      9, 12, 13, 14, 15, 16, 17, 18, 18, 19,
+      20, 20, 21, 21, 22, 22, 22, 23, 23, 24, 24, 24,
+      25, 25, 25, 26, 26, 26, 27, 27, 27, 27, 28, 28, 28, 29, 29, 29,
+      30, 30, 31, 31, 32, 32, 33, 33, 33, 34, 34,
+      35, 35, 36, 36, 37, 38, 39, 40, 42, 43, 46
+    ];
+
+    const translations = {
+      en: {
+        title: 'From Population to Sample',
+        description: 'Build a sample and compare its distribution with that of a finite population.',
+        appName: 'Sampling Simulator',
+        backToTools: 'Back to Edu Tools',
+        navigation: 'Main navigation',
+        switchLanguage: 'Cambiar a español',
+        phase: 'Phase 1 · Sampling without replacement',
+        intro: 'A group of 60 people completed the same task. Sample their times and compare the sample distribution with that of the full population.',
+        distribution: 'Distribution',
+        population: 'Population',
+        populationSize: '60 people',
+        populationGroup: 'People in the population',
+        hint: "Select a tile to reveal that person's time and add it to the histogram.",
+        sample: 'Sample',
+        count: (size, total) => `${size} of ${total}`,
+        drawRandom: amount => `+${amount} at random`,
+        reset: 'Reset',
+        sampleValues: 'View sample values',
+        emptySample: 'The sample is empty.',
+        initialFeedback: 'Each person can be sampled once.',
+        resetFeedback: 'The sample is empty. The population tiles have been shuffled.',
+        singleFeedback: ({ id, time }) => `Person ${id} added to the sample · ${time} min`,
+        batchFeedback: count => `${count} people added to the sample.`,
+        availablePerson: id => `Sample person ${id}`,
+        pendingPerson: id => `Sampling person ${id}`,
+        sampledPerson: ({ id, time }) => `Person ${id}, in the sample, ${time} minutes`,
+        chartTitle: 'Distribution of task times',
+        sampleHistogram: 'Sample histogram',
+        populationDistribution: 'Population distribution',
+        chartLabel: 'Relative frequencies of task times in five-minute intervals for the sample and the population. The markers below the axis show the mean and one standard deviation on either side.',
+        chartFallback: 'The interval table contains the chart data.',
+        frequencyAxis: 'Relative frequency by interval',
+        timeAxis: 'Time (min) · mean ± 1 standard deviation',
+        mean: 'Mean',
+        deviation: 'Standard deviation',
+        emptyObservation: 'The dashed line shows the distribution of task times for all 60 people.',
+        firstObservation: 'With one observation, 100% of the sample falls in a single interval.',
+        partialObservation: 'As the sample grows, the bars usually get closer to the population curve. Compare different sample sizes to see how the fit fluctuates between draws.',
+        fullObservation: 'The sample now contains the whole population. The bars match the curve in every interval, and both groups have the same mean and standard deviation.',
+        intervalValues: 'View interval data',
+        intervalTable: 'Count and percentage by interval',
+        time: 'Time (min)',
+        method: "Each bar's height gives the percentage of the sample in its five-minute interval. The dashed line gives the population's percentage for each interval. Standard deviation describes each group and is calculated by dividing the sum of squared deviations by the number of people in that group before taking the square root."
+      },
+      es: {
+        title: 'De la población a la muestra',
+        description: 'Construye una muestra y compara su distribución con la de una población finita.',
+        appName: 'Simulador de muestreo',
+        backToTools: 'Volver a Edu Tools',
+        navigation: 'Navegación principal',
+        switchLanguage: 'Switch to English',
+        phase: 'Fase 1 · Muestreo sin reemplazo',
+        intro: 'Una población de 60 personas completó la misma tarea. Toma una muestra de sus tiempos y compara su distribución con la de la población completa.',
+        distribution: 'Distribución',
+        population: 'Población',
+        populationSize: '60 personas',
+        populationGroup: 'Personas de la población',
+        hint: 'Pulsa una casilla para revelar el tiempo de esa persona y añadirlo al histograma.',
+        sample: 'Muestra',
+        count: (size, total) => `${size} de ${total}`,
+        drawRandom: amount => `+${amount} al azar`,
+        reset: 'Reiniciar',
+        sampleValues: 'Ver valores de la muestra',
+        emptySample: 'La muestra está vacía.',
+        initialFeedback: 'Cada persona se puede muestrear una sola vez.',
+        resetFeedback: 'La muestra está vacía. Las casillas de la población se han mezclado de nuevo.',
+        singleFeedback: ({ id, time }) => `Persona ${id} incorporada a la muestra · ${time} min`,
+        batchFeedback: count => `${count} personas incorporadas a la muestra.`,
+        availablePerson: id => `Muestrear persona ${id}`,
+        pendingPerson: id => `Muestreando a la persona ${id}`,
+        sampledPerson: ({ id, time }) => `Persona ${id}, en la muestra, ${time} minutos`,
+        chartTitle: 'Distribución de los tiempos',
+        sampleHistogram: 'Histograma de la muestra',
+        populationDistribution: 'Distribución de la población',
+        chartLabel: 'Frecuencias relativas de los tiempos en intervalos de cinco minutos para la muestra y la población. Los marcadores bajo el eje indican la media y una desviación típica a cada lado.',
+        chartFallback: 'Consulta los datos del gráfico en la tabla de intervalos.',
+        frequencyAxis: 'Frecuencia relativa por intervalo',
+        timeAxis: 'Tiempo (min) · media ± 1 desviación típica',
+        mean: 'Media',
+        deviation: 'Desviación típica',
+        emptyObservation: 'La línea discontinua muestra cómo se distribuyen los tiempos de las 60 personas.',
+        firstObservation: 'Con una sola observación, el 100 % de la muestra cae en un único intervalo.',
+        partialObservation: 'Al ampliar la muestra, las barras suelen acercarse a la curva de la población. Compara distintos tamaños para ver cómo fluctúa el ajuste entre extracciones.',
+        fullObservation: 'La muestra ya contiene a toda la población. Las barras coinciden con la curva en cada intervalo, y ambos grupos tienen la misma media y desviación típica.',
+        intervalValues: 'Ver datos por intervalo',
+        intervalTable: 'Recuento y porcentaje por intervalo',
+        time: 'Tiempo (min)',
+        method: 'La altura de cada barra indica el porcentaje de la muestra que cae en ese intervalo de cinco minutos. La línea discontinua muestra los porcentajes correspondientes a la población. La desviación típica describe cada grupo y se calcula dividiendo la suma de las desviaciones al cuadrado por el número de personas del grupo y aplicando la raíz cuadrada.'
+      }
+    };
+
+    const grid = document.getElementById('population-grid');
+    const progress = document.getElementById('sample-progress');
+    const sampleCount = document.getElementById('sample-count');
+    const drawOne = document.getElementById('draw-one');
+    const drawTen = document.getElementById('draw-ten');
+    const reset = document.getElementById('reset');
+    const feedback = document.getElementById('feedback');
+    const sampleList = document.getElementById('sample-list');
+    const emptySample = document.getElementById('empty-sample');
+    const observation = document.getElementById('observation');
+    const intervalData = document.getElementById('interval-data');
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const theme = getComputedStyle(canvas);
+    const sampleColor = theme.getPropertyValue('--sample').trim();
+    const populationColor = theme.getPropertyValue('--population').trim();
+    const chartLabelColor = '#48657f';
+    const languageToggle = document.getElementById('language-toggle');
+    const sample = [];
+    const queued = [];
+    let slots = [];
+    let pending = null;
+    let lastDraw = null;
+    let language = 'en';
+    let numberFormat;
+    let percentFormat;
+    const tr = key => translations[language][key];
+
+    function setLanguage(nextLanguage) {
+      language = nextLanguage;
+      const locale = language === 'en' ? 'en-GB' : 'es-ES';
+      numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+      percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+      document.documentElement.lang = language;
+      document.title = tr('title') + ' · Edu Tools';
+      document.querySelector('meta[name="description"]').content = tr('description');
+      document.querySelectorAll('[data-i18n]').forEach(element => {
+        element.textContent = tr(element.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(element => {
+        element.setAttribute('aria-label', tr(element.dataset.i18nAria));
+      });
+      languageToggle.lang = language === 'en' ? 'es' : 'en';
+      languageToggle.textContent = languageToggle.lang.toUpperCase();
+      languageToggle.setAttribute('aria-label', tr('switchLanguage'));
+      languageToggle.title = tr('switchLanguage');
+      slots.forEach(updateSlotLabel);
+      updateStatistics('population', populationStats);
+      updateSample();
+    }
+
+    function shuffled(items) {
+      const result = [...items];
+      for (let index = result.length - 1; index > 0; index--) {
+        const chosen = Math.floor(Math.random() * (index + 1));
+        [result[index], result[chosen]] = [result[chosen], result[index]];
+      }
+      return result;
+    }
+
+    function binFor(time) {
+      return Math.min(binCount - 1, Math.floor((time - minTime) / binWidth));
+    }
+
+    function summarize(times) {
+      const counts = Array(binCount).fill(0);
+      let sum = 0;
+      for (const time of times) {
+        counts[binFor(time)]++;
+        sum += time;
+      }
+      const size = times.length;
+      const mean = size ? sum / size : null;
+      const deviation = size
+        ? Math.sqrt(times.reduce((total, time) => total + (time - mean) ** 2, 0) / size)
+        : null;
+      return {
+        size,
+        counts,
+        mean,
+        deviation,
+        proportions: counts.map(count => size ? count / size : 0)
+      };
+    }
+
+    const populationStats = summarize(populationTimes);
+    let sampleStats = summarize([]);
+
+    function graphLayout(stats) {
+      const { width, height } = canvas.getBoundingClientRect();
+      const peak = Math.max(...populationStats.proportions, ...stats.proportions);
+      const maximum = [0.3, 0.4, 0.5, 0.6, 0.8, 1].find(limit => limit >= peak);
+      const left = 53;
+      const right = width - 12;
+      const top = 37;
+      const bottom = height - 82;
+      return {
+        width, height, left, right, top, bottom, maximum,
+        x: time => left + (time - minTime) * (right - left) / (maxTime - minTime),
+        y: proportion => bottom - proportion * (bottom - top) / maximum
+      };
+    }
+
+    function drawMarkers(graph, stats, height, label, color) {
+      if (!stats.size) return;
+      const low = graph.x(Math.max(minTime, stats.mean - stats.deviation));
+      const high = graph.x(Math.min(maxTime, stats.mean + stats.deviation));
+      const middle = graph.x(stats.mean);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(low, height);
+      ctx.lineTo(high, height);
+      ctx.moveTo(low, height - 3);
+      ctx.lineTo(low, height + 3);
+      ctx.moveTo(high, height - 3);
+      ctx.lineTo(high, height + 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(middle, height, 3.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.textAlign = 'right';
+      ctx.fillText(label, graph.left - 7, height);
+    }
+
+    function drawChart() {
+      const graph = graphLayout(sampleStats);
+      const { width, height, left, right, bottom, maximum, x, y } = graph;
+      if (!width || !height) return;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.scale(ratio, ratio);
+      ctx.font = '12px ' + theme.getPropertyValue('--font-stack');
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = chartLabelColor;
+      ctx.fillText(tr('frequencyAxis'), left, 17, right - left);
+      ctx.lineWidth = 1;
+
+      for (let step = 0; step <= 4; step++) {
+        const tick = maximum * step / 4;
+        ctx.strokeStyle = step ? '#dfe7f1' : '#8a9fb5';
+        ctx.beginPath();
+        ctx.moveTo(left, y(tick));
+        ctx.lineTo(right, y(tick));
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(percentFormat.format(tick), left - 7, y(tick));
+      }
+
+      ctx.fillStyle = sampleColor;
+      for (let index = 0; index < binCount; index++) {
+        const start = minTime + index * binWidth;
+        const barTop = y(sampleStats.proportions[index]);
+        ctx.fillRect(x(start) + 1.5, barTop, x(start + binWidth) - x(start) - 3, bottom - barTop);
+      }
+
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(left, bottom);
+      for (let index = 0; index < binCount; index++) {
+        const start = minTime + index * binWidth;
+        const populationY = y(populationStats.proportions[index]);
+        ctx.lineTo(x(start), populationY);
+        ctx.lineTo(x(start + binWidth), populationY);
+      }
+      ctx.lineTo(right, bottom);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = populationColor;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = chartLabelColor;
+      ctx.textAlign = 'center';
+      for (let tick = minTime; tick <= maxTime; tick += binWidth) {
+        ctx.fillText(tick, x(tick), bottom + 15);
+      }
+      drawMarkers(graph, sampleStats, bottom + 32, 'x̄', sampleColor);
+      drawMarkers(graph, populationStats, bottom + 48, 'μ', populationColor);
+      ctx.fillStyle = chartLabelColor;
+      ctx.textAlign = 'center';
+      ctx.fillText(tr('timeAxis'), (left + right) / 2, bottom + 70, right - left);
+    }
+
+    function updateStatistics(prefix, stats) {
+      document.getElementById(prefix + '-mean').textContent = stats.size ? numberFormat.format(stats.mean) + ' min' : '—';
+      document.getElementById(prefix + '-deviation').textContent = stats.size ? numberFormat.format(stats.deviation) + ' min' : '—';
+    }
+
+    function updateIntervals() {
+      const rows = populationStats.counts.map((count, index) => {
+        const start = minTime + index * binWidth;
+        const end = start + binWidth;
+        const populationPct = percentFormat.format(populationStats.proportions[index]);
+        const sampleCell = sampleStats.size
+          ? `${sampleStats.counts[index]} · ${percentFormat.format(sampleStats.proportions[index])}`
+          : '—';
+        return `<tr><th scope="row">[${start}, ${end}${end === maxTime ? ']' : ')'}</th><td>${sampleCell}</td><td>${count} · ${populationPct}</td></tr>`;
+      });
+      intervalData.innerHTML = rows.join('');
+    }
+
+    function updateControls() {
+      const remaining = populationTimes.length - sample.length;
+      drawOne.setAttribute('aria-disabled', Boolean(pending) || remaining === 0);
+      drawTen.setAttribute('aria-disabled', Boolean(pending) || remaining === 0);
+      drawOne.textContent = tr('drawRandom')(1);
+      drawTen.textContent = tr('drawRandom')(Math.min(10, remaining || 10));
+      reset.setAttribute('aria-disabled', !pending && sample.length === 0);
+    }
+
+    function updateFeedback() {
+      let message;
+      if (!lastDraw) {
+        message = tr('initialFeedback');
+      } else if (!lastDraw.length) {
+        message = tr('resetFeedback');
+      } else if (lastDraw.length === 1) {
+        message = tr('singleFeedback')(lastDraw[0]);
+      } else {
+        message = tr('batchFeedback')(lastDraw.length);
+      }
+      if (feedback.textContent !== message) feedback.textContent = message;
+    }
+
+    function updateSlotLabel(slot) {
+      const labels = { available: tr('availablePerson')(slot.id), queued: tr('pendingPerson')(slot.id), taken: tr('sampledPerson')(slot) };
+      slot.button.setAttribute('aria-label', labels[slot.status]);
+    }
+
+    function updateSample() {
+      sampleStats = summarize(sample.map(slot => slot.time));
+      const size = sample.length;
+      progress.value = size;
+      sampleCount.textContent = tr('count')(size, populationStats.size);
+      emptySample.hidden = size > 0;
+      updateStatistics('sample', sampleStats);
+      updateIntervals();
+      updateControls();
+      updateFeedback();
+      drawChart();
+
+      if (!size) {
+        observation.textContent = tr('emptyObservation');
+      } else if (size === 1) {
+        observation.textContent = tr('firstObservation');
+      } else if (size === populationStats.size) {
+        observation.textContent = tr('fullObservation');
+      } else {
+        observation.textContent = tr('partialObservation');
+      }
+    }
+
+    function fly(slot, graph, nextStats, index) {
+      const origin = slot.button.getBoundingClientRect();
+      const chart = canvas.getBoundingClientRect();
+      const bin = binFor(slot.time);
+      const dx = chart.left + graph.x(minTime + (bin + 0.5) * binWidth) - origin.left - origin.width / 2;
+      const dy = chart.top + graph.y(nextStats.proportions[bin]) + 10 - origin.top - origin.height / 2;
+      const token = document.createElement('span');
+      token.className = 'flying-item';
+      token.setAttribute('aria-hidden', 'true');
+      token.textContent = slot.time;
+      token.style.left = `${origin.left + origin.width / 2 - 17}px`;
+      token.style.top = `${origin.top + origin.height / 2 - 13.5}px`;
+      document.body.append(token);
+      const animation = token.animate([
+        { transform: 'translate(0, 0)', opacity: 1, offset: 0 },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 22}px)`, opacity: 1, offset: 0.56 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: 0, offset: 1 }
+      ], { duration: 360, delay: Math.min(index * 23, 230), easing: 'ease-in-out', fill: 'both' });
+      return { token, animation };
+    }
+
+    async function drawSlots(chosen) {
+      const transfer = { flights: [] };
+      pending = transfer;
+      updateControls();
+
+      if (!reducedMotion.matches && typeof canvas.animate === 'function') {
+        const nextStats = summarize([...sample, ...chosen].map(slot => slot.time));
+        const graph = graphLayout(nextStats);
+        transfer.flights = chosen.map((slot, index) => fly(slot, graph, nextStats, index));
+        await Promise.allSettled(transfer.flights.map(({ animation }) => animation.finished));
+        if (pending !== transfer) return;
+        for (const { token } of transfer.flights) token.remove();
+      }
+
+      const moveFocus = chosen.some(slot => slot.button === document.activeElement);
+      const entries = document.createDocumentFragment();
+      for (const slot of chosen) {
+        slot.status = 'taken';
+        slot.button.classList.remove('pending');
+        slot.button.classList.add('taken');
+        updateSlotLabel(slot);
+        slot.button.tabIndex = -1;
+        slot.button.textContent = '✓';
+        const entry = document.createElement('li');
+        entry.textContent = `#${slot.id} · ${slot.time} min`;
+        entries.append(entry);
+      }
+      sampleList.append(entries);
+      sample.push(...chosen);
+      pending = null;
+      lastDraw = chosen;
+      updateSample();
+
+      if (moveFocus) {
+        const available = slots.filter(slot => slot.status === 'available');
+        const next = available.find(slot => slot.id > chosen[0].id) || available[0];
+        (next?.button || reset).focus({ preventScroll: true });
+      }
+      if (queued.length) drawSlots(queued.splice(0));
+    }
+
+    function enqueueSlots(chosen) {
+      for (const slot of chosen) {
+        if (slot.status !== 'available') continue;
+        slot.status = 'queued';
+        slot.button.classList.add('pending');
+        slot.button.setAttribute('aria-disabled', 'true');
+        updateSlotLabel(slot);
+        queued.push(slot);
+      }
+      if (!pending && queued.length) drawSlots(queued.splice(0));
+    }
+
+    function drawRandom(amount) {
+      if (pending) return;
+      enqueueSlots(shuffled(slots.filter(slot => slot.status === 'available')).slice(0, amount));
+    }
+
+    function restart() {
+      if (pending) {
+        for (const { animation, token } of pending.flights) {
+          animation.cancel();
+          token.remove();
+        }
+        pending = null;
+      }
+
+      sample.length = 0;
+      queued.length = 0;
+      sampleList.replaceChildren();
+      const buttons = document.createDocumentFragment();
+      slots = shuffled(populationTimes).map((time, index) => {
+        const id = index + 1;
+        const button = document.createElement('button');
+        const slot = { id, time, button, status: 'available' };
+        button.type = 'button';
+        button.className = 'item';
+        button.textContent = String(id).padStart(2, '0');
+        updateSlotLabel(slot);
+        button.addEventListener('click', () => enqueueSlots([slot]));
+        buttons.append(button);
+        return slot;
+      });
+      grid.replaceChildren(buttons);
+    }
+
+    languageToggle.addEventListener('click', () => setLanguage(language === 'en' ? 'es' : 'en'));
+    drawOne.addEventListener('click', () => drawRandom(1));
+    drawTen.addEventListener('click', () => drawRandom(10));
+    reset.addEventListener('click', () => {
+      if (!pending && !sample.length) return;
+      restart();
+      lastDraw = [];
+      updateSample();
+      slots[0].button.focus({ preventScroll: true });
+    });
+    restart();
+    setLanguage('en');
+    new ResizeObserver(drawChart).observe(canvas);
+  </script>
+</body>
+</html>
