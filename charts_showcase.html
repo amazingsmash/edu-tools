@@ -5,549 +5,547 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DataViz: Chart Catalogue</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.4.5/build/index.umd.min.js"></script>
     <style>
-        :root {
-            --bg-color: #1a1a2e;
-            --card-bg: rgba(22, 33, 62, 0.7);
-            --text-color: #eaeaea;
-            --accent-color: #0f3460;
-            --neon-blue: #4d7cff;
-            --neon-purple: #b554ff;
-            --neon-green: #00ff9d;
-            --neon-pink: #ff0055;
-            --neon-yellow: #feca57;
-            --neon-orange: #ff9f43;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 20px;
-            overflow-x: hidden;
-        }
-
-        h1 {
-            text-align: center;
-            margin-bottom: 40px;
-            font-size: 3rem;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(77, 124, 255, 0.5);
-            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
+        * { box-sizing: border-box; }
         .grid-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-            gap: 30px;
-            padding: 20px;
-            max-width: 1600px;
-            margin: 0 auto;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+            gap: 20px;
         }
-
         .chart-card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 20px;
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            min-height: 400px;
+            gap: 13px;
+            min-width: 0;
+            padding: 18px;
+            border: 1px solid var(--edu-panel-line);
+            border-radius: var(--edu-radius);
+            background: #fff;
+            box-shadow: var(--edu-shadow);
         }
-
-        .chart-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 40px 0 rgba(77, 124, 255, 0.2);
-            border-color: rgba(77, 124, 255, 0.3);
-        }
-
-        h2 {
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            color: #ccc;
-            width: 100%;
-            text-align: left;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        .chart-card[role="button"] { cursor: zoom-in; }
+        .chart-card:hover { border-color: #9dc6e3; }
+        .chart-heading {
+            min-height: 5rem;
             padding-bottom: 10px;
+            border-bottom: 1px solid var(--edu-line);
         }
-
-        .chart-footer {
-            margin-top: auto;
-            /* Pushes footer to bottom */
-            padding-top: 15px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            width: 100%;
-            font-size: 0.85rem;
-            color: #aaa;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+        .chart-heading h2 {
+            margin: 0;
+            color: var(--edu-heading);
+            font-size: 1.24rem;
+            line-height: 1.25;
         }
-
-        .footer-desc {
-            font-style: italic;
+        .chart-subtitle {
+            margin: 5px 0 0;
+            color: var(--edu-muted);
+            font-size: .9rem;
             line-height: 1.4;
         }
-
-        .tags-row {
-            display: flex;
+        .chart-container { position: relative; height: 245px; width: 100%; }
+        .chart-container canvas { display: block; max-width: 100%; }
+        .chart-footer {
+            display: grid;
             gap: 8px;
+            margin-top: auto;
+            padding-top: 13px;
+            border-top: 1px solid var(--edu-line);
+            color: var(--edu-muted);
+            font-size: .85rem;
+        }
+        .tags-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag { padding: 3px 8px; border: 1px solid; border-radius: 6px; font-size: .75rem; font-weight: 650; }
+        .tag.compare, .tag.data-type { color: #15598a; background: #eaf2f9; border-color: #d3e6f4; }
+        .tag.dist { color: #066762; background: #edf7f8; border-color: #d6ecea; }
+        .tag.evo, .tag.rel { color: #83551a; background: #fff6e8; border-color: #f1dfbb; }
+        .tag.comp { color: #514783; background: #f2eefb; border-color: #e4dbf8; }
+        .chart-implementation {
+            display: flex;
             flex-wrap: wrap;
+            align-items: center;
+            gap: 5px 9px;
+            padding: 8px 10px;
+            border: 1px solid #d3e6f4;
+            border-radius: 8px;
+            background: #eaf2f9;
+            color: var(--edu-heading);
         }
-
-        .tag {
-            padding: 3px 8px;
+        .chart-implementation-label { font-weight: 700; }
+        .chart-implementation code {
+            padding: 2px 6px;
             border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
+            background: #fff;
+            color: var(--edu-blue-dark);
+            font-size: .88rem;
+            font-weight: 700;
         }
 
-        .tag.compare {
-            background: rgba(77, 124, 255, 0.15);
-            color: var(--neon-blue);
-            border: 1px solid rgba(77, 124, 255, 0.3);
-        }
-
-        .tag.dist {
-            background: rgba(0, 255, 157, 0.15);
-            color: var(--neon-green);
-            border: 1px solid rgba(0, 255, 157, 0.3);
-        }
-
-        .tag.rel {
-            background: rgba(254, 202, 87, 0.15);
-            color: var(--neon-yellow);
-            border: 1px solid rgba(254, 202, 87, 0.3);
-        }
-
-        .tag.evo {
-            background: rgba(255, 159, 67, 0.15);
-            color: var(--neon-orange);
-            border: 1px solid rgba(255, 159, 67, 0.3);
-        }
-
-        .tag.comp {
-            background: rgba(181, 84, 255, 0.15);
-            color: var(--neon-purple);
-            border: 1px solid rgba(181, 84, 255, 0.3);
-        }
-
-        .tag.data-type {
-            background: rgba(255, 255, 255, 0.05);
-            color: #eaeaea;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .tech-name {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 0.75rem;
-            color: #fff;
-            margin-top: 5px;
-            text-align: right;
-            opacity: 0.8;
-        }
-
-        .chart-container {
-            position: relative;
-            height: 300px;
-            width: 100%;
-        }
-
-        /* Responsive Text Size */
-        @media (max-width: 600px) {
-            h1 {
-                font-size: 2rem;
-            }
-
-            .grid-container {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        /* Modal Expansion Styles */
         .chart-backdrop {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(5px);
+            inset: 0;
             z-index: 999;
+            background: rgba(15, 36, 61, .65);
+            backdrop-filter: blur(4px);
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.3s ease;
+            transition: opacity .2s ease;
         }
-
-        .chart-backdrop.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-
+        .chart-backdrop.active { opacity: 1; pointer-events: auto; }
         .chart-card.expanded {
             position: fixed;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%);
-            width: 80vw;
-            height: 80vh;
             z-index: 1000;
-            max-width: none;
-            margin: 0;
-            cursor: default;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .chart-card.expanded:hover {
+            width: min(1050px, calc(100vw - 28px));
+            height: min(720px, calc(100dvh - 28px));
+            overflow: auto;
             transform: translate(-50%, -50%);
-            /* Override hover lift */
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            cursor: default;
         }
-
-        .chart-card.expanded .chart-container {
-            height: 100%;
-            flex-grow: 1;
-        }
-
-        /* Expanded Typography Overrides */
-        .chart-card.expanded h2 {
-            font-size: 2rem;
-            margin-bottom: 25px;
-            padding-bottom: 15px;
-        }
-
-        .chart-card.expanded .footer-desc {
-            font-size: 1.2rem;
-            margin-bottom: 10px;
-        }
-
-        .chart-card.expanded .tag {
-            font-size: 1rem;
-            padding: 6px 12px;
-        }
-
-        .placeholder-card {
-            visibility: hidden;
-            opacity: 0;
+        .chart-card.expanded .chart-heading { min-height: 0; }
+        .chart-card.expanded h2 { font-size: clamp(1.2rem, 3vw, 2rem); }
+        .chart-card.expanded .chart-container { min-height: 140px; height: auto; flex: 1; }
+        .placeholder-card { visibility: hidden; }
+        @media (max-width: 727px) {
+            .chart-heading { min-height: 0; }
         }
     </style>
+  <link rel="stylesheet" href="assets/edu-tools.css">
+  <script src="assets/edu-tools.js"></script>
 </head>
 
-<body>
+<body class="edu-page">
+  <header class="edu-header"></header>
     <div class="chart-backdrop" id="backdrop"></div>
 
-    <h1>DataViz: Chart Catalogue</h1>
+    <main class="edu-width">
+      <header class="edu-intro">
+        <h1 data-es="Catálogo de gráficos">Chart Catalogue</h1>
+        <p>
+          <span data-es="Explora tipos de gráficos para comparar valores, distribuciones, relaciones y tendencias. Todos los gráficos se generan con">Explore chart types for comparing values, distributions, relationships and trends. All charts are generated with</span>
+          <a href="https://www.chartjs.org/">Chart.js</a>.
+        </p>
+      </header>
 
     <div class="grid-container">
 
         <!-- 1. Stacked Bar Chart -->
         <div class="chart-card">
-            <h2>Stacked Bar Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de barras apiladas">Stacked Bar Chart</h2>
+                <p class="chart-subtitle" data-es="Costes mensuales de infraestructura en la nube por servicio">Monthly cloud infrastructure costs by service</p>
+            </header>
             <div class="chart-container">
                 <canvas id="stackedBarChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Monthly cloud infrastructure costs broken down by service type (EC2, S3, RDS).
-                </div>
                 <div class="tags-row">
-                    <span class="tag comp">See Composition</span>
-                    <span class="tag data-type">Discrete Time</span>
+                    <span class="tag comp" data-es="Composición">See Composition</span>
+                    <span class="tag data-type" data-es="Tiempo discreto">Discrete Time</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar' (stacked)</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                    <span data-es="barras apiladas">stacked bars</span>
+                </div>
             </div>
         </div>
 
-        <!-- 2. Column Chart with % Change -->
+        <!-- 2. Column Chart -->
         <div class="chart-card">
-            <h2>Column Chart (% Change)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de columnas">Column Chart</h2>
+                <p class="chart-subtitle" data-es="Tiempo medio de respuesta por endpoint y variación respecto al periodo anterior">Average API response time by endpoint and change from the previous period</p>
+            </header>
             <div class="chart-container">
                 <canvas id="columnPercentChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Average response time comparison across endpoints with percentage delta vs
-                    previous.</div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Categorical</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Categórico">Categorical</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 3. Comparative Distribution -->
+        <!-- 3. Multi-Series Area Chart -->
         <div class="chart-card">
-            <h2>Comparative Distribution Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de áreas con varias series">Multi-Series Area Chart</h2>
+                <p class="chart-subtitle" data-es="Tráfico de solicitudes en US-East y EU-West durante 24 horas">Request traffic in US-East and EU-West over 24 hours</p>
+            </header>
             <div class="chart-container">
                 <canvas id="comparativeDistChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Traffic load comparison between US-East and EU-West regions over 24 hours.
-                </div>
                 <div class="tags-row">
-                    <span class="tag evo">See Evolution</span>
-                    <span class="tag data-type">Continuous Time</span>
+                    <span class="tag evo" data-es="Evolución">See Evolution</span>
+                    <span class="tag data-type" data-es="Tiempo continuo">Continuous Time</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'line'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'line'</code>
+                    <code>fill: true</code>
+                </div>
             </div>
         </div>
 
         <!-- 4. Waterfall Chart -->
         <div class="chart-card">
-            <h2>Waterfall Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de cascada">Waterfall Chart</h2>
+                <p class="chart-subtitle" data-es="Tiempo de carga de una página por fase">Page load time by phase</p>
+            </header>
             <div class="chart-container">
                 <canvas id="waterfallChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Breakdown of total page load latency into cumulative connection phases.</div>
                 <div class="tags-row">
-                    <span class="tag comp">See Composition</span>
-                    <span class="tag data-type">Categorical / Sequential</span>
+                    <span class="tag comp" data-es="Composición">See Composition</span>
+                    <span class="tag data-type" data-es="Categórico y secuencial">Categorical / Sequential</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar' (floating)</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                    <span data-es="barras flotantes">floating bars</span>
+                </div>
             </div>
         </div>
 
-        <!-- 5. Donut Chart -->
+        <!-- 5. Doughnut Chart -->
         <div class="chart-card">
-            <h2>Donut Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de anillo">Doughnut Chart</h2>
+                <p class="chart-subtitle" data-es="Porcentaje del código por lenguaje de programación">Percentage of the codebase in each programming language</p>
+            </header>
             <div class="chart-container">
                 <canvas id="donutChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Proportion of different programming languages composing the codebase.</div>
                 <div class="tags-row">
-                    <span class="tag comp">See Composition</span>
-                    <span class="tag data-type">Categorical</span>
+                    <span class="tag comp" data-es="Composición">See Composition</span>
+                    <span class="tag data-type" data-es="Categórico">Categorical</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'doughnut'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'doughnut'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 6. Progress Chart -->
+        <!-- 6. Progress Gauge -->
         <div class="chart-card">
-            <h2>Progress Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Indicador de progreso">Progress Gauge</h2>
+                <p class="chart-subtitle" data-es="Porcentaje completado del entrenamiento de un modelo">Percentage of model training completed</p>
+            </header>
             <div class="chart-container">
                 <canvas id="progressChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Visualizing the completion status of a machine learning training job.</div>
                 <div class="tags-row">
-                    <span class="tag comp">See Composition</span>
-                    <span class="tag data-type">Percentage</span>
+                    <span class="tag comp" data-es="Composición">See Composition</span>
+                    <span class="tag data-type" data-es="Porcentaje">Percentage</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'doughnut' (gauge)</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'doughnut'</code>
+                    <code>circumference: 180</code>
+                </div>
             </div>
         </div>
 
-        <!-- 7. Clustered Charts -->
+        <!-- 7. Grouped Bar Chart -->
         <div class="chart-card">
-            <h2>Clustered Bar Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de barras agrupadas">Grouped Bar Chart</h2>
+                <p class="chart-subtitle" data-es="Rendimiento de los algoritmos de ordenación según el tamaño de la entrada">Sorting algorithm performance by input size</p>
+            </header>
             <div class="chart-container">
                 <canvas id="clusteredChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Benchmarking different sorting algorithms across increasing input sizes.</div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Categorical (Grouped)</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Categórico agrupado">Categorical (Grouped)</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 8. Trend Chart -->
+        <!-- 8. Area Chart -->
         <div class="chart-card">
-            <h2>Trend Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de áreas">Area Chart</h2>
+                <p class="chart-subtitle" data-es="Errores de servidor (5xx) por hora durante 24 horas">Server errors (5xx) per hour over 24 hours</p>
+            </header>
             <div class="chart-container">
                 <canvas id="trendChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Volume of server critical errors (5xx) observed over the last 24 hours.</div>
                 <div class="tags-row">
-                    <span class="tag evo">See Evolution</span>
-                    <span class="tag data-type">Continuous Time</span>
+                    <span class="tag evo" data-es="Evolución">See Evolution</span>
+                    <span class="tag data-type" data-es="Tiempo continuo">Continuous Time</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'line'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'line'</code>
+                    <code>fill: true</code>
+                </div>
             </div>
         </div>
 
-        <!-- 9. Categorical Chart -->
+        <!-- 9. Horizontal Bar Chart -->
         <div class="chart-card">
-            <h2>Categorical Chart (Horizontal Bar)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de barras horizontales">Horizontal Bar Chart</h2>
+                <p class="chart-subtitle" data-es="Incidencias abiertas por nivel de gravedad">Open issues by severity</p>
+            </header>
             <div class="chart-container">
                 <canvas id="categoricalChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Count of active bug tickets categorized by their severity level.</div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Categorical / Ordinal</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Categórico ordinal">Categorical / Ordinal</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar' (indexAxis: 'y')</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                    <code>indexAxis: 'y'</code>
+                </div>
             </div>
         </div>
 
         <!-- 10. Bar Chart -->
         <div class="chart-card">
-            <h2>Bar Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de barras">Bar Chart</h2>
+                <p class="chart-subtitle" data-es="Número de solicitudes por ruta de la API">Number of requests by API route</p>
+            </header>
             <div class="chart-container">
                 <canvas id="barChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Total traffic volume ranking for the most accessed API endpoints.</div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Categorical</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Categórico">Categorical</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                </div>
             </div>
         </div>
 
         <!-- 11. Line Chart -->
         <div class="chart-card">
-            <h2>Line Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de líneas">Line Chart</h2>
+                <p class="chart-subtitle" data-es="Uso de CPU durante un intervalo de 50 segundos">CPU usage over a 50-second period</p>
+            </header>
             <div class="chart-container">
                 <canvas id="lineChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Real-time CPU utilization percentage monitored over a short window.</div>
                 <div class="tags-row">
-                    <span class="tag evo">See Evolution</span>
-                    <span class="tag data-type">Continuous Time</span>
+                    <span class="tag evo" data-es="Evolución">See Evolution</span>
+                    <span class="tag data-type" data-es="Tiempo continuo">Continuous Time</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'line'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'line'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 12. Variance Chart -->
+        <!-- 12. Diverging Bar Chart -->
         <div class="chart-card">
-            <h2>Variance Chart</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de barras divergentes">Diverging Bar Chart</h2>
+                <p class="chart-subtitle" data-es="Desviación del gasto de cada departamento respecto al presupuesto trimestral">Department spending above or below the quarterly budget</p>
+            </header>
             <div class="chart-container">
                 <canvas id="varianceChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Deviation of actual department spending against the allocated quarterly budget.
-                </div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Categorical</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Categórico">Categorical</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 13. Distribution Chart -->
+        <!-- 13. Histogram -->
         <div class="chart-card">
-            <h2>Distribution Chart (Histogram)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Histograma">Histogram</h2>
+                <p class="chart-subtitle" data-es="Distribución del tamaño de las solicitudes a la API">Distribution of API request payload sizes</p>
+            </header>
             <div class="chart-container">
                 <canvas id="distributionChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Frequency distribution of API request payload sizes across standard ranges.
-                </div>
                 <div class="tags-row">
-                    <span class="tag dist">See Distribution</span>
-                    <span class="tag data-type">Continuous (Binned)</span>
+                    <span class="tag dist" data-es="Distribución">See Distribution</span>
+                    <span class="tag data-type" data-es="Continuo por intervalos">Continuous (Binned)</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bar' (histogram)</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bar'</code>
+                </div>
             </div>
         </div>
 
-        <!-- 14. Snowfall Trend Chart -->
+        <!-- 14. Scatter Plot -->
         <div class="chart-card">
-            <h2>Snowfall Trend Chart (Scatter)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de dispersión">Scatter Plot</h2>
+                <p class="chart-subtitle" data-es="Eventos de un webhook por hora de llegada y volumen de datos">Webhook events by arrival time and payload size</p>
+            </header>
             <div class="chart-container">
                 <canvas id="snowfallChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Individual webhook events plotted by arrival time and payload size.</div>
                 <div class="tags-row">
-                    <span class="tag rel">See Relationship</span>
-                    <span class="tag data-type">Continuous (Values)</span>
+                    <span class="tag rel" data-es="Relación">See Relationship</span>
+                    <span class="tag data-type" data-es="Valores continuos">Continuous (Values)</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'scatter'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'scatter'</code>
+                </div>
             </div>
         </div>
 
         <!-- 15. Radar Chart -->
         <div class="chart-card">
-            <h2>Microservice Health (Radar)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de radar">Radar Chart</h2>
+                <p class="chart-subtitle" data-es="Comparación de microservicios en cinco métricas">Microservice comparison across five metrics</p>
+            </header>
             <div class="chart-container">
                 <canvas id="radarChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Comparing Service health across 5 dimensions: Reliability, Latency, Throughput,
-                    Cost, Maintainability.</div>
                 <div class="tags-row">
-                    <span class="tag compare">Compare</span>
-                    <span class="tag data-type">Multivariate</span>
+                    <span class="tag compare" data-es="Comparación">Compare</span>
+                    <span class="tag data-type" data-es="Multivariante">Multivariate</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'radar'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'radar'</code>
+                </div>
             </div>
         </div>
 
         <!-- 16. Bubble Chart -->
         <div class="chart-card">
-            <h2>DB Query Analysis (Bubble)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de burbujas">Bubble Chart</h2>
+                <p class="chart-subtitle" data-es="Consultas a la base de datos por frecuencia, tiempo de ejecución y coste de CPU">Database queries by frequency, execution time, and CPU cost</p>
+            </header>
             <div class="chart-container">
                 <canvas id="bubbleChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Query performance map: Frequency (X), Execution Time (Y), and CPU Cost (Size).
-                </div>
                 <div class="tags-row">
-                    <span class="tag rel">See Relationship</span>
-                    <span class="tag data-type">Multivariate</span>
+                    <span class="tag rel" data-es="Relación">See Relationship</span>
+                    <span class="tag data-type" data-es="Multivariante">Multivariate</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'bubble'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'bubble'</code>
+                </div>
             </div>
         </div>
 
         <!-- 17. Polar Area Chart -->
         <div class="chart-card">
-            <h2>Security Vulnerabilities (Polar)</h2>
+            <header class="chart-heading">
+                <h2 data-es="Gráfico de área polar">Polar Area Chart</h2>
+                <p class="chart-subtitle" data-es="Número de vulnerabilidades detectadas por tipo">Number of detected vulnerabilities by type</p>
+            </header>
             <div class="chart-container">
                 <canvas id="polarChart"></canvas>
             </div>
             <div class="chart-footer">
-                <div class="footer-desc">Count of detected security issues categorized by vulnerability type.</div>
                 <div class="tags-row">
-                    <span class="tag comp">See Composition</span>
-                    <span class="tag data-type">Categorical</span>
+                    <span class="tag comp" data-es="Composición">See Composition</span>
+                    <span class="tag data-type" data-es="Categórico">Categorical</span>
                 </div>
-                <div class="tech-name">Chart.js Type: 'polarArea'</div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'polarArea'</code>
+                </div>
+            </div>
+        </div>
+
+        <!-- 18. Box Plot -->
+        <div class="chart-card">
+            <header class="chart-heading">
+                <h2 data-es="Diagrama de caja">Box Plot</h2>
+                <p class="chart-subtitle" data-es="Distribución de los tiempos de compilación en tres entornos">Distribution of build times across three environments</p>
+            </header>
+            <div class="chart-container">
+                <canvas id="boxplotChart"></canvas>
+            </div>
+            <div class="chart-footer">
+                <div class="tags-row">
+                    <span class="tag dist" data-es="Distribución">See Distribution</span>
+                    <span class="tag data-type" data-es="Valores continuos">Continuous (Values)</span>
+                </div>
+                <div class="chart-implementation">
+                    <span class="chart-implementation-label">Chart.js</span>
+                    <code>type: 'boxplot'</code>
+                    <span data-es="(extensión)">(extension)</span>
+                </div>
             </div>
         </div>
 
     </div>
 
+    </main>
+
+  <footer class="edu-footer"></footer>
+
     <script>
+        (() => {
+        const { t, locale } = EduTools;
+        EduTools.onLanguageChange(() => {
+            document.title = t('Chart Catalogue', 'Catálogo de gráficos') + ' · Edu Tools';
+        });
+        if (!window.Chart) {
+            document.querySelector('.grid-container').insertAdjacentHTML('beforebegin',
+                '<p class="edu-panel" role="status" data-es="Los gráficos necesitan una conexión para cargar Chart.js.">The charts need a connection to load Chart.js.</p>');
+            return;
+        }
         // Global Default Chart Settings
-        Chart.defaults.color = '#ccc';
-        Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
-        Chart.defaults.font.family = 'Inter';
+        Chart.defaults.color = '#52657e';
+        Chart.defaults.borderColor = '#dce6f0';
+        Chart.defaults.font.family = 'Segoe UI, system-ui, sans-serif';
 
         const chartColors = {
-            blue: '#4d7cff',
-            purple: '#b554ff',
-            green: '#00ff9d',
-            pink: '#ff0055',
-            orange: '#ff9f43',
-            yellow: '#feca57',
-            red: '#ff6b6b'
+            blue: '#1475bb',
+            purple: '#735daf',
+            green: '#087e7a',
+            pink: '#b14b79',
+            orange: '#c97c35',
+            yellow: '#cfa746',
+            red: '#b85651'
         };
 
         // 1. Stacked Bar Chart: Cloud Costs
@@ -594,7 +592,7 @@
                         callbacks: {
                             afterLabel: function (context) {
                                 const changes = ['-10%', '-5%', '+15%', '+20%'];
-                                return `Change: ${changes[context.dataIndex]}`;
+                                return `${t('Change', 'Variación')}: ${changes[context.dataIndex]}`;
                             }
                         }
                     }
@@ -612,8 +610,8 @@
             data: {
                 labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
                 datasets: [
-                    { label: 'US-East (Req)', data: [500, 300, 1200, 2500, 2200, 1800], borderColor: chartColors.blue, tension: 0.4, fill: true, backgroundColor: 'rgba(77, 124, 255, 0.2)' },
-                    { label: 'EU-West (Req)', data: [1500, 1800, 2200, 1000, 800, 600], borderColor: chartColors.green, tension: 0.4, fill: true, backgroundColor: 'rgba(0, 255, 157, 0.2)' }
+                    { label: 'US-East (Req)', data: [500, 300, 1200, 2500, 2200, 1800], borderColor: chartColors.blue, tension: 0.4, fill: true, backgroundColor: 'rgba(20, 117, 187, 0.2)' },
+                    { label: 'EU-West (Req)', data: [1500, 1800, 2200, 1000, 800, 600], borderColor: chartColors.green, tension: 0.4, fill: true, backgroundColor: 'rgba(8, 126, 122, 0.2)' }
                 ]
             },
             options: {
@@ -700,7 +698,7 @@
                 datasets: [{
                     label: 'Epochs',
                     data: [75, 25],
-                    backgroundColor: [chartColors.green, 'rgba(255,255,255,0.05)'],
+                    backgroundColor: [chartColors.green, '#e6edf5'],
                     borderWidth: 0,
                     cutout: '80%',
                     circumference: 180,
@@ -748,7 +746,7 @@
                     label: '500 Errors Count',
                     data: [2, 1, 1, 0, 0, 15, 30, 45, 10, 5, 2, 1, 1, 0, 8, 2, 1, 0, 1, 0, 0, 0, 1, 2],
                     borderColor: chartColors.red,
-                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                    backgroundColor: 'rgba(184, 86, 81, 0.1)',
                     fill: true,
                     tension: 0.3
                 }]
@@ -915,17 +913,17 @@
                         label: 'Service A (Legacy)',
                         data: [65, 59, 90, 81, 56],
                         fill: true,
-                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
-                        borderColor: 'rgb(255, 99, 132)',
-                        pointBackgroundColor: 'rgb(255, 99, 132)',
+                        backgroundColor: 'rgba(177, 75, 121, 0.2)',
+                        borderColor: 'rgb(177, 75, 121)',
+                        pointBackgroundColor: 'rgb(177, 75, 121)',
                     },
                     {
                         label: 'Service B (New)',
                         data: [95, 88, 70, 50, 95],
                         fill: true,
-                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                        borderColor: 'rgb(54, 162, 235)',
-                        pointBackgroundColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(20, 117, 187, 0.2)',
+                        borderColor: 'rgb(20, 117, 187)',
+                        pointBackgroundColor: 'rgb(20, 117, 187)',
                     }
                 ]
             },
@@ -937,9 +935,9 @@
                 },
                 scales: {
                     r: {
-                        angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
-                        grid: { color: 'rgba(255, 255, 255, 0.2)' },
-                        pointLabels: { color: '#eaeaea', font: { size: 12 } },
+                        angleLines: { color: '#dce6f0' },
+                        grid: { color: '#dce6f0' },
+                        pointLabels: { color: '#52657e', font: { size: 12 } },
                         ticks: { display: false } // Hide numeric ticks for cleaner look
                     }
                 }
@@ -972,7 +970,7 @@
                     tooltip: {
                         callbacks: {
                             label: function (context) {
-                                return `Freq: ${context.raw.x}, Time: ${context.raw.y}ms, CPU: ${context.raw.r}`;
+                                return `${t('Freq.', 'Frec.')}: ${context.raw.x}, ${t('Time', 'Tiempo')}: ${context.raw.y}ms, CPU: ${context.raw.r}`;
                             }
                         }
                     }
@@ -999,11 +997,11 @@
                     label: 'Vulnerability Count',
                     data: [11, 16, 7, 14, 4],
                     backgroundColor: [
-                        'rgba(255, 99, 132, 0.5)',
-                        'rgba(54, 162, 235, 0.5)',
-                        'rgba(255, 206, 86, 0.5)',
-                        'rgba(75, 192, 192, 0.5)',
-                        'rgba(153, 102, 255, 0.5)'
+                        'rgba(177, 75, 121, 0.5)',
+                        'rgba(20, 117, 187, 0.5)',
+                        'rgba(207, 167, 70, 0.5)',
+                        'rgba(8, 126, 122, 0.5)',
+                        'rgba(115, 93, 175, 0.5)'
                     ],
                     borderWidth: 1
                 }]
@@ -1016,29 +1014,170 @@
                 },
                 scales: {
                     r: {
-                        grid: { color: 'rgba(255, 255, 255, 0.2)' },
-                        ticks: { backdropColor: 'transparent', color: '#eaeaea' }
+                        grid: { color: '#dce6f0' },
+                        ticks: { backdropColor: 'transparent', color: '#52657e' }
                     }
                 }
             }
         });
 
+        // 18. Box Plot: Build Times
+        const boxplotCanvas = document.getElementById('boxplotChart');
+        if (Chart.registry.controllers.get('boxplot')) {
+            new Chart(boxplotCanvas, {
+                type: 'boxplot',
+                data: {
+                    labels: ['Local machine', 'CI runner', 'Remote server'],
+                    datasets: [{
+                        label: 'Build times',
+                        data: [
+                            [24, 27, 28, 29, 30, 30, 31, 32, 33, 35, 38, 57],
+                            [31, 35, 37, 39, 42, 43, 45, 47, 49, 52, 56, 61],
+                            [17, 18, 19, 20, 20, 21, 21, 22, 23, 24, 25, 30]
+                        ],
+                        backgroundColor: 'rgba(20, 117, 187, 0.22)',
+                        borderColor: chartColors.blue,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { title: { display: true, text: 'Build time (s)' } }
+                    }
+                }
+            });
+        } else {
+            boxplotCanvas.insertAdjacentHTML('beforebegin',
+                '<p role="status" data-es="No se ha podido cargar la extensión para diagramas de caja.">The box plot extension could not be loaded.</p>');
+            boxplotCanvas.remove();
+        }
+
+        const spanishLabels = {
+    "Jan": "Ene",
+    "Apr": "Abr",
+    "Month": "Mes",
+    "Cost (USD)": "Coste (USD)",
+    "Avg Response Time": "Tiempo medio de respuesta",
+    "Endpoint": "Ruta",
+    "Time (ms)": "Tiempo (ms)",
+    "US-East (Req)": "US-East (sol.)",
+    "EU-West (Req)": "EU-West (sol.)",
+    "Time of Day": "Hora del día",
+    "Requests/sec": "Solicitudes/s",
+    "Download": "Descarga",
+    "Duration (ms)": "Duración (ms)",
+    "Load Phase": "Fase de carga",
+    "Codebase %": "% de código",
+    "Completed": "Completado",
+    "Remaining": "Pendiente",
+    "Epochs": "Épocas",
+    "75/100 Epochs": "75 de 100 épocas",
+    "Small Input": "Entrada pequeña",
+    "Medium Input": "Entrada mediana",
+    "Large Input": "Entrada grande",
+    "Dataset Size": "Tamaño del conjunto de datos",
+    "Execution Time (ms)": "Tiempo de ejecución (ms)",
+    "500 Errors Count": "Número de errores 500",
+    "Time (Hour)": "Hora",
+    "Error Count": "Número de errores",
+    "Critical": "Crítica",
+    "High": "Alta",
+    "Medium": "Media",
+    "Low": "Baja",
+    "Open Issues Count": "Incidencias abiertas",
+    "Number of Tickets": "Número de incidencias",
+    "Severity Level": "Gravedad",
+    "Hits (Millions)": "Consultas (millones)",
+    "API Route": "Ruta de la API",
+    "Requests (M)": "Solicitudes (millones)",
+    "Core 1 Usage %": "Uso del núcleo 1 (%)",
+    "Time Window": "Intervalo de tiempo",
+    "Utilization (%)": "Uso (%)",
+    "Dev Team": "Desarrollo",
+    "Data Science": "Ciencia de datos",
+    "Ops": "Operaciones",
+    "Budget Variance ($)": "Desviación del presupuesto ($)",
+    "Department": "Departamento",
+    "Variance (USD)": "Desviación (USD)",
+    "Request Count": "Número de solicitudes",
+    "Payload Size Range": "Tamaño de los datos por intervalo",
+    "Frequency": "Frecuencia",
+    "Webhook Payloads": "Datos de webhooks",
+    "Time (min)": "Tiempo (min)",
+    "Payload Size (bytes)": "Tamaño de los datos (bytes)",
+    "Reliability": "Fiabilidad",
+    "Latency": "Latencia",
+    "Throughput": "Rendimiento",
+    "Cost": "Coste",
+    "Maintainability": "Mantenibilidad",
+    "Service A (Legacy)": "Servicio A (heredado)",
+    "Service B (New)": "Servicio B (nuevo)",
+    "Query Profile": "Perfil de la consulta",
+    "Frequency (calls/min)": "Frecuencia (llamadas/min)",
+    "Avg Execution Time (ms)": "Tiempo medio de ejecución (ms)",
+    "SQL Injection": "Inyección SQL",
+    "Broken Auth": "Fallos de autenticación",
+    "Misconfig": "Configuración incorrecta",
+    "XML External": "Entidades XML externas",
+    "Vulnerability Count": "Número de vulnerabilidades",
+    "Local machine": "Equipo local",
+    "CI runner": "Ejecutor de CI",
+    "Remote server": "Servidor remoto",
+    "Build times": "Tiempos de compilación",
+    "Build time (s)": "Tiempo de compilación (s)"
+};
+        const chartLanguage = Array.from(document.querySelectorAll('canvas'), canvas => {
+            const chart = Chart.getChart(canvas);
+            if (!chart) return null;
+            const labels = chart.data.labels?.slice();
+            const datasets = chart.data.datasets.map(dataset => [dataset, dataset.label]);
+            const options = chart.config.options;
+            const titleOptions = [
+                ...Object.keys(options.scales ?? {}).map(axis => () => options.scales[axis].title),
+                () => options.plugins?.title
+            ];
+            const titles = titleOptions.map(get => [get, get()?.text]).filter(([, label]) => typeof label === 'string');
+
+            return () => {
+                const translate = text => t(text, spanishLabels[text] ?? text);
+                if (labels) chart.data.labels = labels.map(translate);
+                for (const [dataset, label] of datasets) dataset.label = translate(label);
+                for (const [getTitle, label] of titles) getTitle().text = translate(label);
+                options.locale = locale();
+                chart.update('none');
+            };
+        }).filter(Boolean);
+        EduTools.onLanguageChange(() => chartLanguage.forEach(localize => localize()));
+
         // --- Interaction Logic: Modal Expansion ---
-        const cards = document.querySelectorAll('.chart-card');
+        const cards = document.querySelectorAll('.chart-card:has(canvas)');
         const backdrop = document.getElementById('backdrop');
         let activeCard = null;
         let placeholder = null;
 
         cards.forEach(card => {
+            card.tabIndex = 0;
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-expanded', 'false');
             card.addEventListener('click', () => {
                 if (card.classList.contains('expanded')) return;
                 expandCard(card);
+            });
+            card.addEventListener('keydown', event => {
+                if (!card.classList.contains('expanded') && ['Enter', ' '].includes(event.key)) {
+                    event.preventDefault();
+                    expandCard(card);
+                }
             });
         });
 
         backdrop.addEventListener('click', collapseActiveCard);
 
         function expandCard(card) {
+            if (activeCard) collapseActiveCard();
             activeCard = card;
 
             // Create placeholder to prevent layout shift
@@ -1049,13 +1188,14 @@
 
             // Animate expansion
             card.classList.add('expanded');
+            card.setAttribute('aria-expanded', 'true');
             backdrop.classList.add('active');
 
             // Resize Chart Fonts
             const chartInstance = Chart.getChart(card.querySelector('canvas'));
             if (chartInstance) {
                 // Set bigger fonts
-                chartInstance.options.font = { size: 16, family: 'Inter' }; // Base font
+                chartInstance.options.font = { size: 16, family: 'Segoe UI' }; // Base font
 
                 // Specific updates if needed (Chart.js 3+ inherits well usually)
                 if (chartInstance.options.plugins.legend) {
@@ -1064,7 +1204,7 @@
 
                 // Update specific scales if they exist
                 ['x', 'y'].forEach(axis => {
-                    if (chartInstance.options.scales[axis]) {
+                    if (chartInstance.options.scales?.[axis]) {
                         chartInstance.options.scales[axis].ticks = {
                             ...chartInstance.options.scales[axis].ticks,
                             font: { size: 14 }
@@ -1094,7 +1234,7 @@
                 }
 
                 ['x', 'y'].forEach(axis => {
-                    if (chartInstance.options.scales[axis]) {
+                    if (chartInstance.options.scales?.[axis]) {
                         // Reset ticks font
                         // Note: We need to preserve other tick settings if they existed, but here we just reset the 'font' property override
                         // A deeper reset might be safer but for this showcase clearing the font object is enough
@@ -1107,6 +1247,7 @@
             }
 
             activeCard.classList.remove('expanded');
+            activeCard.setAttribute('aria-expanded', 'false');
             backdrop.classList.remove('active');
 
             // Remove placeholder
@@ -1125,6 +1266,7 @@
             if (e.key === 'Escape') collapseActiveCard();
         });
 
+        })();
     </script>
 </body>
 

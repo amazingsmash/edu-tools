@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light;
+  --edu-bg: #f4f7fb;
+  --edu-ink: #14243e;
+  --edu-heading: #173354;
+  --edu-muted: #52657e;
+  --edu-blue: #1475bb;
+  --edu-blue-dark: #005e9f;
+  --edu-line: #dce6f0;
+  --edu-panel-line: #e1e8f1;
+  --edu-radius: 22px;
+  --edu-shadow: 0 12px 38px rgba(24, 49, 83, .055);
+  --edu-font: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body.edu-page {
+  display: block;
+  margin: 0;
+  min-height: 100vh;
+  height: auto;
+  padding: 0 24px 44px;
+  overflow: visible;
+  background: radial-gradient(circle at 10% 0%, #e8f2fd, transparent 32rem), var(--edu-bg);
+  color: var(--edu-ink);
+  font: 15px/1.5 var(--edu-font);
+}
+
+.edu-header, .edu-footer, .edu-width { width: min(1200px, 100%); margin-inline: auto; }
+.edu-header {
+  display: flex;
+  min-height: 88px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0;
+  border-bottom: 1px solid var(--edu-line);
+  background: transparent;
+  text-align: left;
+}
+.edu-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; text-decoration: none; }
+.edu-brand img { display: block; width: 42px; height: 43px; object-fit: contain; }
+.edu-brand strong, .edu-brand small { display: block; line-height: 1.15; }
+.edu-brand strong { color: #173f7b; font-size: 1.15rem; letter-spacing: -.035em; }
+.edu-brand small { margin-top: 4px; color: var(--edu-muted); font-size: .69rem; letter-spacing: .035em; }
+.edu-header-actions { display: flex; justify-content: end; align-items: center; gap: clamp(12px, 3vw, 36px); }
+.edu-nav { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 4px clamp(10px, 2.5vw, 29px); }
+.edu-nav a { color: var(--edu-muted); font-size: .86rem; font-weight: 650; text-decoration: none; }
+.edu-nav a:hover { color: var(--edu-blue-dark); }
+.edu-header .edu-language {
+  min-width: 51px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid #c8dced;
+  border-radius: 999px;
+  background: #fff;
+  color: #165b91;
+  font: 750 .8rem var(--edu-font);
+  cursor: pointer;
+  box-shadow: none;
+}
+.edu-header .edu-language:hover { background: #eaf5fc; border-color: #65acd6; }
+.edu-page :focus-visible { outline: 3px solid var(--edu-blue); outline-offset: 3px; }
+
+.edu-page .edu-intro { margin: 0; padding: 27px 0 22px; background: transparent; text-align: left; }
+.edu-page .edu-intro h1 {
+  margin: 0;
+  color: var(--edu-heading);
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+.edu-page .edu-intro > p:not(.edu-kicker), .edu-page .edu-intro h1 + p {
+  margin: 10px 0 0;
+  max-width: 73ch;
+  color: var(--edu-muted);
+  font-size: .95rem;
+}
+.edu-page .edu-kicker {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--edu-blue-dark);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.edu-panel {
+  min-width: 0;
+  padding: clamp(22px, 2.6vw, 32px);
+  border: 1px solid var(--edu-panel-line);
+  border-radius: var(--edu-radius);
+  background: #fff;
+  box-shadow: var(--edu-shadow);
+}
+.edu-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 19px 0 0;
+  border-top: 1px solid var(--edu-line);
+  text-align: left;
+}
+.edu-footer img { width: 32px; height: 33px; object-fit: contain; }
+.edu-footer strong, .edu-footer span { display: block; }
+.edu-footer strong { color: var(--edu-heading); font-size: .87rem; }
+.edu-footer span { margin-top: 2px; color: var(--edu-muted); font-size: .8rem; }
+.edu-page [hidden] { display: none !important; }
+
+@media (max-width: 780px) {
+  body.edu-page { padding: 0 14px 36px; }
+  .edu-header { min-height: 72px; gap: 10px; }
+  .edu-brand img { width: 35px; height: 36px; }
+  .edu-brand { gap: 8px; }
+  .edu-header-actions { gap: 10px; }
+  .edu-nav a { font-size: .76rem; }
+  .edu-page .edu-intro { padding-block: 24px 18px; }
+  .edu-panel { padding: 21px 18px; }
+}
+@media (max-width: 540px) {
+  .edu-header:has(.edu-nav) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 10px;
+    padding-block: 12px 7px;
+  }
+  .edu-header:has(.edu-nav) .edu-header-actions { display: contents; }
+  .edu-header .edu-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px 4px 5px;
+  }
+  .edu-header .edu-nav a { flex-shrink: 0; white-space: nowrap; }
+  .edu-header .edu-language { grid-column: 2; grid-row: 1; }
+}
