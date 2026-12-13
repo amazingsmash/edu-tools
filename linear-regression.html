@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta id="description" name="description" content="Entrena una recta con descenso del gradiente y observa cómo cambian su ajuste y su error.">
+  <title>Regresión lineal | Edu Tools</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f5f6fa;
+      --ink: #17223b;
+      --muted: #52617a;
+      --border: #dce2ed;
+      --accent: #5138b5;
+      --accent-light: #eee9ff;
+      --data: #087c71;
+      --residual: #a25a32;
+      --prediction: #9c2160;
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+    }
+    button, select, input { font: inherit; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    h1, h2, p { margin: 0; }
+
+    .shell { max-width: 1200px; margin: auto; padding-inline: clamp(12px, 3vw, 28px); }
+    .site-header { background: white; border-bottom: 1px solid var(--border); }
+    .site-header .shell {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 5px 12px;
+      padding-block: 4px;
+    }
+    .brand, .header-actions { display: flex; align-items: center; gap: 9px; }
+    .brand { white-space: nowrap; font-size: .86rem; font-weight: 750; }
+    .brand img { width: 26px; height: 26px; object-fit: contain; }
+    .back { color: var(--accent); font-size: .81rem; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+
+    main.shell {
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+      padding-block: 12px 9px;
+    }
+    .intro { margin-bottom: 11px; }
+    h1 { font-size: clamp(1.95rem, 3.9vw, 3rem); line-height: 1.07; letter-spacing: -.05em; }
+    .intro p { color: var(--muted); font-size: .88rem; margin-top: 5px; }
+
+    .panel, .toolbar {
+      min-width: 0;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: 0 4px 14px #24376008;
+      padding: 11px 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      align-items: end;
+      margin-bottom: 10px;
+      padding-block: 8px;
+    }
+    .dataset-field { display: grid; flex: 0 1 270px; gap: 3px; min-width: 0; }
+    .dataset-field label, .rate-label label, .prediction-input label {
+      font-size: .8rem;
+      font-weight: 650;
+    }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions .primary { min-width: 114px; }
+    .run-summary { align-self: center; margin-inline-start: auto; text-align: end; }
+    .status, .caption, .hint {
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    .training-metrics {
+      font-size: .83rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workspace {
+      display: grid;
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, .47fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    .charts, .model { display: grid; gap: 10px; min-width: 0; }
+    .charts { height: 100%; grid-template-rows: minmax(183px, 1fr) auto; }
+    .fit { display: grid; grid-template-rows: auto minmax(105px, 1fr) auto; }
+    .fit .heading { margin-bottom: 5px; }
+    .loss .heading { margin-bottom: 3px; }
+    .compact-nav { display: none; }
+    .heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px 12px;
+    }
+    h2 { font-size: 1.03rem; letter-spacing: -.015em; }
+    .formula {
+      color: var(--accent);
+      font: 700 .88rem/1.35 ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    canvas { display: block; width: 100%; }
+    #fit-chart { height: 100%; }
+    #loss-chart { height: clamp(90px, 16dvh, 145px); }
+    .plot-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 3px 10px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 3px 11px; padding: 0; margin: 0; list-style: none; }
+    .legend li, .toggle { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .76rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--data); }
+    .solid-line { width: 13px; height: 3px; border-radius: 2px; background: var(--accent); }
+    .dashed-line { width: 13px; border-top: 2px dashed var(--residual); }
+    .prediction-dot { width: 9px; height: 9px; border: 2px solid var(--prediction); border-radius: 50%; }
+    .toggle { cursor: pointer; min-height: 26px; }
+    input { accent-color: var(--accent); }
+    .toggle input { margin: 0; width: 15px; height: 15px; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px 11px;
+      margin: 6px 0 0;
+    }
+    .metrics > div {
+      min-width: 0;
+      padding: 5px 8px;
+      background: #f5f6fb;
+      border-radius: 7px;
+    }
+    .metrics dt { color: var(--muted); font-size: .75rem; }
+    .metrics dd { margin: 1px 0 0; font-size: 1.02rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .hyperparameters .metrics dd { font-size: .86rem; }
+
+    select, .prediction-input input {
+      width: 100%;
+      min-height: 35px;
+      color: var(--ink);
+      background: #f8f9fd;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: .85rem;
+    }
+    .rate-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .rate-label span { color: var(--accent); font-size: .84rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    input[type="range"] { display: block; width: 100%; margin: 0; min-height: 22px; cursor: pointer; }
+    button {
+      min-height: 35px;
+      padding: 4px 9px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--ink);
+      font-size: .81rem;
+      font-weight: 680;
+      cursor: pointer;
+    }
+    button:hover:enabled, button[aria-pressed="true"] { background: var(--accent-light); border-color: #bfb2f5; }
+    button:disabled { color: #64728a; cursor: default; }
+    .primary { color: white; background: var(--accent); border-color: var(--accent); }
+    .primary:hover:enabled { color: white; background: #402994; border-color: #402994; }
+    .quiet { color: var(--accent); min-height: 32px; }
+
+    .prediction-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px 8px;
+    }
+    #predict-button { min-height: 28px; color: var(--prediction); }
+    #predict-button:disabled { color: var(--muted); }
+    .prediction-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 8px; margin-top: 5px; }
+    .prediction-input { display: grid; gap: 3px; }
+    .prediction-input input[aria-invalid="true"] { border-color: var(--prediction); }
+    .prediction-result {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: 5px;
+      min-height: 35px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #f8edf3;
+      color: var(--prediction);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .prediction-result output { text-align: end; overflow-wrap: anywhere; }
+    .prediction .hint { margin-top: 4px; }
+    .prediction .hint:empty { display: none; }
+
+    dialog {
+      max-width: min(460px, calc(100% - 24px));
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 18px;
+      color: var(--ink);
+      box-shadow: 0 12px 50px #20204429;
+    }
+    dialog::backdrop { background: #17223b80; }
+    dialog p { font-size: .9rem; color: var(--muted); margin-top: 8px; }
+    dialog form { margin-top: 12px; }
+
+    @media (max-width: 790px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .compact-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+      .compact-nav button { white-space: nowrap; padding-inline: 5px; }
+      .workspace[data-view="fit"] .loss,
+      .workspace[data-view="loss"] .fit,
+      .workspace[data-view="model"] .charts,
+      .workspace:not([data-view="model"]) .model { display: none; }
+      .charts { grid-template-rows: minmax(155px, 1fr); }
+      .loss { display: grid; grid-template-rows: auto minmax(105px, 1fr); }
+      #loss-chart { height: 100%; }
+      .model { gap: 7px; }
+    }
+    @media (max-width: 590px) {
+      main.shell { padding-top: 9px; }
+      .intro { margin-bottom: 8px; }
+      .intro p { font-size: .8rem; }
+      .panel, .toolbar { padding-inline: 10px; }
+      .toolbar { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 7px; }
+      .dataset-field { flex-basis: auto; }
+      .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+      .actions button { padding-inline: 3px; min-width: 0; }
+      .run-summary { margin: 0; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; text-align: start; }
+    }
+    @media (max-width: 880px) and (min-width: 791px) {
+      .toolbar { gap: 6px 8px; }
+      .dataset-field { flex-basis: 210px; }
+    }
+    @media (max-height: 700px) {
+      .model { gap: 7px; }
+      .model .panel { padding-block: 7px; }
+      .model .metrics > div { padding-block: 3px; }
+      .model .metrics { margin-top: 4px; }
+    }
+    @media (max-width: 790px) and (max-height: 700px) {
+      .intro p { display: none; }
+      .model h2 { font-size: .92rem; }
+      .parameters, .prediction {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 6px;
+      }
+      .parameters .metrics, .prediction-fields { margin-top: 0; gap: 4px; }
+      .prediction-heading { flex-direction: column; align-items: start; }
+      .parameters .metrics > div { padding-inline: 5px; }
+      .prediction .hint { grid-column: 1 / -1; margin: 0; }
+      .model .metrics dt { font-size: .71rem; }
+    }
+    @media (max-width: 390px) and (max-height: 620px) {
+      .dataset-field label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .dataset-field { gap: 0; }
+      .model .panel { padding-block: 6px; }
+    }
+    @media (max-width: 365px) {
+      .brand { font-size: .76rem; gap: 5px; }
+      .header-actions { gap: 5px; }
+      .back { font-size: .9rem; padding: 5px; }
+      .back span:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <span class="brand"><img src="assets/ulpgc-logo.svg" alt="" width="26" height="26">Edu Tools · ULPGC</span>
+      <div class="header-actions">
+        <a class="back" id="back" href="index.html" aria-label="Herramientas"><span aria-hidden="true">←</span> <span data-text="back">Herramientas</span></a>
+        <button type="button" class="quiet" id="help" data-text="help">Ayuda</button>
+        <button type="button" class="quiet" id="language" aria-label="Cambiar a inglés">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <h1 data-text="title">Regresión lineal</h1>
+      <p data-text="intro">Entrena una recta con descenso del gradiente y observa cómo cambian su ajuste y su error.</p>
+    </div>
+
+    <noscript><p>Activa JavaScript para entrenar el modelo. / Enable JavaScript to train the model.</p></noscript>
+    <section class="toolbar" id="training" aria-label="Entrenamiento">
+      <div class="dataset-field">
+        <label for="dataset" data-text="dataset">Conjunto de datos</label>
+        <select id="dataset">
+          <option value="ascending" data-text="ascending">Tendencia ascendente</option>
+          <option value="descending" data-text="descending">Tendencia descendente</option>
+          <option value="outlier" data-text="outlier">Ascendente con un valor atípico</option>
+          <option value="noisy" data-text="noisy">Ascendente con más dispersión</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="play">Entrenar</button>
+        <button type="button" id="step" data-text="step">1 paso</button>
+        <button type="button" id="reset" data-text="reset">Reiniciar</button>
+      </div>
+      <div class="run-summary">
+        <p class="training-metrics">
+          <span data-text="iteration">Iteración</span> <span id="iteration">0</span>
+          <span aria-hidden="true">·</span>
+          <abbr id="mse-label" title="Error cuadrático medio">ECM</abbr> <span id="error">—</span>
+        </p>
+        <p class="status" id="status" role="status">Listo para entrenar</p>
+      </div>
+    </section>
+
+    <div class="compact-nav" id="view-picker" aria-label="Vistas de la demo">
+      <button type="button" data-view="fit" data-text="fitTab" aria-controls="fit-panel" aria-pressed="true">Ajuste</button>
+      <button type="button" data-view="loss" data-text="lossTab" aria-controls="loss-panel" aria-pressed="false">Error</button>
+      <button type="button" data-view="model" data-text="modelTab" aria-controls="model-panel" aria-pressed="false">Modelo</button>
+    </div>
+
+    <div class="workspace" id="workspace" data-view="fit">
+      <div class="charts">
+        <section class="panel fit" id="fit-panel" aria-labelledby="fit-title">
+          <div class="heading">
+            <h2 id="fit-title" data-text="fitTitle">Ajuste a los datos</h2>
+            <p class="formula" id="equation"></p>
+          </div>
+          <canvas id="fit-chart" role="img" aria-label="Diagrama de dispersión con la recta del modelo"></canvas>
+          <div class="plot-footer">
+            <ul class="legend" id="legend" aria-label="Leyenda">
+              <li><span class="dot" aria-hidden="true"></span><span id="sample-count">Datos</span></li>
+              <li><span class="solid-line" aria-hidden="true"></span><span data-text="line">Recta del modelo</span></li>
+              <li id="residual-key"><span class="dashed-line" aria-hidden="true"></span><span data-text="residuals">Residuos</span></li>
+              <li id="prediction-key" hidden><span class="prediction-dot" aria-hidden="true"></span><span data-text="predictionTitle">Predicción</span></li>
+            </ul>
+            <label class="toggle"><input id="residuals" type="checkbox" checked><span data-text="showResiduals">Mostrar residuos</span></label>
+          </div>
+        </section>
+
+        <section class="panel loss" id="loss-panel" aria-labelledby="loss-title">
+          <div class="heading">
+            <h2 id="loss-title" data-text="lossTitle">Evolución del error</h2>
+          </div>
+          <canvas id="loss-chart" role="img" aria-label="Historial del error cuadrático medio"></canvas>
+        </section>
+      </div>
+
+      <div class="model" id="model-panel">
+        <section class="panel parameters" aria-labelledby="parameters-title">
+          <h2 id="parameters-title" data-text="parameters">Parámetros</h2>
+          <dl class="metrics">
+            <div><dt data-text="slope">Pendiente (m)</dt><dd id="slope">0</dd></div>
+            <div><dt data-text="intercept">Intercepto (b)</dt><dd id="intercept">0</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel hyperparameters" aria-labelledby="hyperparameters-title">
+          <h2 id="hyperparameters-title" data-text="hyperparameters">Hiperparámetros</h2>
+          <div class="rate-label">
+            <label for="rate" data-text="rate">Tasa de aprendizaje</label>
+            <span id="rate-value" aria-hidden="true">0,10</span>
+          </div>
+          <input type="range" id="rate" min="0.01" max="0.65" step="0.01" value="0.10">
+          <dl class="metrics">
+            <div><dt data-text="maxIterations">Máx. iteraciones</dt><dd id="iteration-limit"></dd></div>
+            <div><dt data-text="tolerance">Tolerancia del gradiente</dt><dd id="gradient-tolerance"></dd></div>
+          </dl>
+        </section>
+
+        <section class="panel prediction" aria-labelledby="prediction-title">
+          <div class="prediction-heading">
+            <h2 id="prediction-title" data-text="predictionTitle">Predicción</h2>
+            <button type="submit" form="prediction-form" id="predict-button" data-text="predictButton" disabled>Predecir</button>
+          </div>
+          <form id="prediction-form" class="prediction-fields">
+            <div class="prediction-input">
+              <label for="prediction-x" data-text="xValue">Valor de X</label>
+              <input id="prediction-x" type="text" inputmode="decimal" autocomplete="off" placeholder="1" aria-describedby="prediction-feedback">
+            </div>
+            <label class="prediction-result" for="prediction-y">
+              <span aria-hidden="true">ŷ</span><output id="prediction-y" for="prediction-x" aria-label="Valor predicho">—</output>
+            </label>
+          </form>
+          <p class="hint" id="prediction-feedback"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="explanation" aria-labelledby="explanation-title">
+    <h2 id="explanation-title" data-text="explanationTitle">¿Qué ocurre en cada iteración?</h2>
+    <p data-text="explanationFit">El modelo usa ŷ = mx + b. La pendiente m y el intercepto b son los parámetros que aprende. Cada residuo es la diferencia entre el valor observado y el predicho. El error cuadrático medio (ECM) es la media de los residuos al cuadrado.</p>
+    <p data-text="explanationTraining">El descenso del gradiente actualiza ambos parámetros para reducir el error. La tasa de aprendizaje controla el tamaño del paso. Con una tasa elevada, la recta puede sobrepasar el mejor ajuste y oscilar a su alrededor.</p>
+    <p data-text="explanationStop">El entrenamiento termina cuando el gradiente es menor que la tolerancia o se alcanza el máximo de iteraciones.</p>
+    <form method="dialog"><button data-text="close">Cerrar</button></form>
+  </dialog>
+
+  <script>
+    const translations = {
+      es: {
+        title: 'Regresión lineal',
+        intro: 'Entrena una recta con descenso del gradiente y observa cómo cambian su ajuste y su error.',
+        back: 'Herramientas', help: 'Ayuda', language: 'Cambiar a inglés', close: 'Cerrar',
+        training: 'Entrenamiento', dataset: 'Conjunto de datos',
+        ascending: 'Tendencia ascendente', descending: 'Tendencia descendente',
+        outlier: 'Ascendente con un valor atípico', noisy: 'Ascendente con más dispersión',
+        play: 'Entrenar', pause: 'Pausar', resume: 'Continuar', trainAgain: 'Reentrenar',
+        step: '1 paso', reset: 'Reiniciar', iteration: 'Iteración',
+        mse: 'ECM', mseName: 'Error cuadrático medio',
+        ready: 'Listo para entrenar', running: 'Entrenando', paused: 'En pausa',
+        stabilized: 'Estabilizado', limit: 'Límite alcanzado',
+        views: 'Vistas de la demo', fitTab: 'Ajuste', lossTab: 'Error', modelTab: 'Modelo',
+        fitTitle: 'Ajuste a los datos', lossTitle: 'Evolución del error',
+        fitChart: 'Diagrama de dispersión con la recta del modelo', lossChart: 'Historial del error cuadrático medio',
+        legend: 'Leyenda', samples: 'datos', line: 'Recta del modelo',
+        residuals: 'Residuos', showResiduals: 'Mostrar residuos',
+        parameters: 'Parámetros', slope: 'Pendiente (m)', intercept: 'Intercepto (b)',
+        hyperparameters: 'Hiperparámetros', rate: 'Tasa de aprendizaje',
+        maxIterations: 'Máx. iteraciones', tolerance: 'Tolerancia del gradiente',
+        predictionTitle: 'Predicción', predictButton: 'Predecir', xValue: 'Valor de X', predictedValue: 'Valor predicho',
+        invalidX: 'Introduce un número válido.',
+        predictionOverflow: 'La predicción supera el rango numérico.',
+        explanationTitle: '¿Qué ocurre en cada iteración?',
+        explanationFit: 'El modelo usa ŷ = mx + b. La pendiente m y el intercepto b son los parámetros que aprende. Cada residuo es la diferencia entre el valor observado y el predicho. El error cuadrático medio (ECM) es la media de los residuos al cuadrado.',
+        explanationTraining: 'El descenso del gradiente actualiza ambos parámetros para reducir el error. La tasa de aprendizaje controla el tamaño del paso. Con una tasa elevada, la recta puede sobrepasar el mejor ajuste y oscilar a su alrededor.',
+        explanationStop: 'El entrenamiento termina cuando el gradiente es menor que la tolerancia o se alcanza el máximo de iteraciones.'
+      },
+      en: {
+        title: 'Linear regression',
+        intro: 'Train a line with gradient descent and watch its fit and error change.',
+        back: 'Tools', help: 'Help', language: 'Switch to Spanish', close: 'Close',
+        training: 'Training', dataset: 'Dataset',
+        ascending: 'Upward trend', descending: 'Downward trend',
+        outlier: 'Upward trend with an outlier', noisy: 'Upward trend with more scatter',
+        play: 'Train', pause: 'Pause', resume: 'Resume', trainAgain: 'Train again',
+        step: '1 step', reset: 'Reset', iteration: 'Iteration',
+        mse: 'MSE', mseName: 'Mean squared error',
+        ready: 'Ready to train', running: 'Training in progress', paused: 'Paused',
+        stabilized: 'The fit has stabilized', limit: 'Iteration limit reached',
+        views: 'Demo views', fitTab: 'Fit', lossTab: 'Error', modelTab: 'Model',
+        fitTitle: 'Fit to the data', lossTitle: 'Error over time',
+        fitChart: 'Scatter plot with the fitted line', lossChart: 'Mean squared error over time',
+        legend: 'Legend', samples: 'data points', line: 'Fitted line',
+        residuals: 'Residuals', showResiduals: 'Show residuals',
+        parameters: 'Parameters', slope: 'Slope (m)', intercept: 'Intercept (b)',
+        hyperparameters: 'Hyperparameters', rate: 'Learning rate',
+        maxIterations: 'Max iterations', tolerance: 'Gradient tolerance',
+        predictionTitle: 'Prediction', predictButton: 'Predict', xValue: 'X value', predictedValue: 'Predicted value',
+        invalidX: 'Enter a valid number.',
+        predictionOverflow: 'The prediction is outside the numeric range.',
+        explanationTitle: 'What happens in each iteration?',
+        explanationFit: 'The model uses ŷ = mx + b. The slope m and intercept b are the parameters it learns. Each residual is the difference between the observed and predicted values. Mean squared error (MSE) is the average of the squared residuals.',
+        explanationTraining: 'Gradient descent updates both parameters to reduce the error. The learning rate controls the step size. With a high rate, the line can overshoot the best fit and oscillate around it.',
+        explanationStop: 'Training stops when the gradient falls below the tolerance or the iteration limit is reached.'
+      }
+    };
+    const ascending = [-1.6, -0.5, -0.8, 0.1, -0.3, 0.65, 0.3, 1.15, 0.9, 1.9, 1.35, 2.45, 2.15, 2.95, 2.4, 3.6, 3.35];
+    const datasets = {
+      ascending,
+      descending: [3.15, 2.35, 3, 2.15, 1.4, 2.05, 0.9, 1.45, 0.5, 0.85, -0.1, 0.3, -0.9, -0.5, -1.65, -1.1, -2.05],
+      outlier: ascending.map((value, index) => index === 1 ? 5.2 : value),
+      noisy: [-3.6, 1.2, -2.8, 2.4, -2.3, 2.9, -0.4, 3.5, -1.4, 3.8, -0.6, 4.7, -0.2, 1.3, 4.6, 1.7, 5.3]
+    };
+    const preferenceKey = 'edu-tools-language';
+    const maxIterations = 240;
+    const gradientTolerance = 0.001;
+    const fitBounds = { xMin: -2.4, xMax: 2.4, yMin: -6, yMax: 6 };
+    const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
+    const translatedElements = document.querySelectorAll('[data-text]');
+    const viewButtons = ui['view-picker'].querySelectorAll('button[data-view]');
+    const palette = {
+      grid: '#e5e9f2',
+      zero: '#adb8ca',
+      text: '#52617a',
+      line: '#5138b5',
+      data: '#087c71',
+      residual: '#a25a32',
+      prediction: '#9c2160'
+    };
+    let points, model, history, completion;
+    let prediction = null;
+    let timer = null;
+    let language, t, number, scientificNumber, rateNumber;
+
+    function setLanguage(nextLanguage) {
+      language = nextLanguage;
+      t = translations[language];
+      document.documentElement.lang = language;
+      document.title = t.title + ' | Edu Tools';
+      ui.description.content = t.intro;
+
+      const locale = language === 'es' ? 'es-ES' : 'en-US';
+      number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+      scientificNumber = new Intl.NumberFormat(locale, { notation: 'scientific', maximumFractionDigits: 3 });
+      rateNumber = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 });
+      for (const element of translatedElements) element.textContent = t[element.dataset.text];
+      ui.language.textContent = language === 'es' ? 'EN' : 'ES';
+      ui.language.setAttribute('aria-label', t.language);
+      ui.back.setAttribute('aria-label', t.back);
+      ui.back.href = 'index.html?lang=' + language;
+      ui.training.setAttribute('aria-label', t.training);
+      ui['view-picker'].setAttribute('aria-label', t.views);
+      ui['fit-chart'].setAttribute('aria-label', t.fitChart);
+      ui['loss-chart'].setAttribute('aria-label', t.lossChart);
+      ui.legend.setAttribute('aria-label', t.legend);
+      ui['prediction-y'].setAttribute('aria-label', t.predictedValue);
+      ui['mse-label'].textContent = t.mse;
+      ui['mse-label'].title = t.mseName;
+      ui['iteration-limit'].textContent = number.format(maxIterations);
+      ui['gradient-tolerance'].textContent = number.format(gradientTolerance);
+      showRate();
+      if (model) render();
+    }
+
+    function showRate() {
+      const rateText = rateNumber.format(ui.rate.valueAsNumber);
+      ui['rate-value'].textContent = rateText;
+      ui.rate.setAttribute('aria-valuetext', rateText);
+    }
+
+    function predict(x) {
+      return model.slope * x + model.intercept;
+    }
+
+    function getPrediction() {
+      const input = ui['prediction-x'].value.trim();
+      if (!input) return null;
+      if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(input)) return { message: 'invalidX' };
+
+      const x = Number(input.replace(',', '.'));
+      if (!Number.isFinite(x)) return { message: 'invalidX' };
+
+      const y = predict(x);
+      if (!Number.isFinite(y)) return { message: 'predictionOverflow' };
+
+      return { x, y };
+    }
+
+    function formatNumber(value) {
+      const magnitude = Math.abs(value);
+      const formatter = magnitude >= 1e6 || (magnitude > 0 && magnitude < .001) ? scientificNumber : number;
+      return formatter.format(value || 0);
+    }
+
+    function renderPrediction() {
+      const { y, message } = prediction ?? {};
+      const value = y === undefined ? '—' : formatNumber(y);
+      if (ui['prediction-y'].value !== value) ui['prediction-y'].value = value;
+      ui['prediction-x'].setAttribute('aria-invalid', String(message === 'invalidX'));
+      ui['prediction-feedback'].textContent = message ? t[message] : '';
+      ui['prediction-key'].hidden = y === undefined;
+      ui['predict-button'].disabled = timer !== null || !ui['prediction-x'].value.trim();
+    }
+
+    function updatePrediction() {
+      if (timer !== null) return;
+      prediction = getPrediction();
+      renderPrediction();
+      drawFit();
+    }
+
+    function evaluate() {
+      let squaredError = 0;
+      let slopeGradient = 0;
+      let interceptGradient = 0;
+      for (const { x, y } of points) {
+        const error = predict(x) - y;
+        squaredError += error ** 2;
+        slopeGradient += error * x;
+        interceptGradient += error;
+      }
+      return {
+        loss: squaredError / points.length,
+        slopeGradient: 2 * slopeGradient / points.length,
+        interceptGradient: 2 * interceptGradient / points.length
+      };
+    }
+
+    function advance() {
+      if (completion) return;
+      prediction = null;
+      const rate = ui.rate.valueAsNumber;
+      const previous = history.at(-1);
+      model.slope -= rate * previous.slopeGradient;
+      model.intercept -= rate * previous.interceptGradient;
+
+      const current = evaluate();
+      history.push(current);
+      const iteration = history.length - 1;
+      if (Math.hypot(current.slopeGradient, current.interceptGradient) < gradientTolerance) {
+        completion = 'stabilized';
+      } else if (iteration === maxIterations) {
+        completion = 'limit';
+      }
+      if (completion) stop();
+      render();
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    function reset() {
+      stop();
+      prediction = null;
+      points = datasets[ui.dataset.value].map((y, index) => ({ x: index / 4 - 2, y }));
+      model = { slope: 0, intercept: 0 };
+      history = [evaluate()];
+      completion = '';
+      render();
+    }
+
+    function toggleTraining() {
+      if (timer !== null) {
+        stop();
+        render();
+        return;
+      }
+      if (completion) reset();
+      timer = setInterval(advance, 140);
+      advance();
+    }
+
+    function preparePlot(canvas, { xMin, xMax, yMin, yMax, xTicks, yTicks, xLabel, yLabel }) {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const ratio = window.devicePixelRatio || 1;
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.font = '12px system-ui, sans-serif';
+      const maxYLabelWidth = Math.max(...yTicks.map(tick => ctx.measureText(formatNumber(tick)).width));
+      const lastXLabelWidth = ctx.measureText(formatNumber(xTicks.at(-1))).width;
+      const left = Math.max(39, Math.ceil(maxYLabelWidth) + 10);
+      const right = width - Math.max(18, Math.ceil(lastXLabelWidth / 2) + 4);
+      const top = 20;
+      const bottom = height - 42;
+      const x = value => left + (value - xMin) / (xMax - xMin) * (right - left);
+      const y = value => bottom - (value - yMin) / (yMax - yMin) * (bottom - top);
+      ctx.fillStyle = palette.text;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (const tick of yTicks) {
+        segment(ctx, left, y(tick), right, y(tick), tick === 0 ? palette.zero : palette.grid);
+        ctx.fillText(formatNumber(tick), left - 7, y(tick));
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (const tick of xTicks) {
+        segment(ctx, x(tick), top, x(tick), bottom, tick === 0 ? palette.zero : palette.grid);
+        ctx.fillText(formatNumber(tick), x(tick), bottom + 7);
+      }
+      ctx.textAlign = 'left';
+      ctx.fillText(yLabel, 4, 0);
+      ctx.textAlign = 'center';
+      ctx.fillText(xLabel, (left + right) / 2, height - 17);
+      return { ctx, x, y, left, right, top, bottom };
+    }
+
+    function segment(ctx, x1, y1, x2, y2, color, width = 1) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function dot(ctx, x, y, radius, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function fitAxis(min, max, ticks, value) {
+      if (value === undefined || (value >= min && value <= max)) return { min, max, ticks };
+      const padding = Math.abs(value) * .1;
+      if (value < min) min = Math.max(-Number.MAX_VALUE, value - padding);
+      else max = Math.min(Number.MAX_VALUE, value + padding);
+      const step = (max - min) / 4;
+      return { min, max, ticks: [min, min + step, min + 2 * step, min + 3 * step, max] };
+    }
+
+    function drawFit() {
+      const canvas = ui['fit-chart'];
+      if (!canvas.clientWidth) return;
+      const { min: xMin, max: xMax, ticks: xTicks } = fitAxis(fitBounds.xMin, fitBounds.xMax, [-2, -1, 0, 1, 2], prediction?.x);
+      const { min: yMin, max: yMax, ticks: yTicks } = fitAxis(fitBounds.yMin, fitBounds.yMax, [-6, -4, -2, 0, 2, 4, 6], prediction?.y);
+      const { ctx, x, y, left, right, top, bottom } = preparePlot(canvas, {
+        xMin, xMax, yMin, yMax, xTicks, yTicks, xLabel: 'x', yLabel: 'y'
+      });
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, bottom - top);
+      ctx.clip();
+      if (ui.residuals.checked) {
+        ctx.setLineDash([4, 4]);
+        for (const point of points) {
+          segment(ctx, x(point.x), y(point.y), x(point.x), y(predict(point.x)), palette.residual, 1.4);
+        }
+        ctx.setLineDash([]);
+      }
+      const { slope, intercept } = model;
+      let startX = xMin;
+      let endX = xMax;
+      if (slope !== 0) {
+        const lowerX = ((slope > 0 ? yMin : yMax) - intercept) / slope;
+        const upperX = ((slope > 0 ? yMax : yMin) - intercept) / slope;
+        startX = Math.max(startX, lowerX);
+        endX = Math.min(endX, upperX);
+      }
+      const startY = Math.max(yMin, Math.min(yMax, predict(startX)));
+      const endY = Math.max(yMin, Math.min(yMax, predict(endX)));
+      segment(ctx, x(startX), y(startY), x(endX), y(endY), palette.line, 3);
+      for (const point of points) {
+        dot(ctx, x(point.x), y(point.y), 5.5, '#ffffff');
+        dot(ctx, x(point.x), y(point.y), 4, palette.data);
+      }
+      ctx.restore();
+      if (prediction?.y !== undefined) {
+        const markerX = x(prediction.x);
+        const markerY = y(prediction.y);
+        ctx.save();
+        ctx.globalAlpha = .6;
+        ctx.setLineDash([4, 4]);
+        segment(ctx, left, markerY, markerX, markerY, palette.prediction, 1.5);
+        segment(ctx, markerX, markerY, markerX, bottom, palette.prediction, 1.5);
+        ctx.restore();
+        dot(ctx, markerX, markerY, 8, '#fff');
+        dot(ctx, markerX, markerY, 6.5, palette.prediction);
+        dot(ctx, markerX, markerY, 3, '#fff');
+      }
+    }
+
+    function drawLoss() {
+      const canvas = ui['loss-chart'];
+      if (!canvas.clientWidth) return;
+      const iteration = history.length - 1;
+      const xStep = Math.max(5, Math.ceil(iteration / 20) * 5);
+      const yStep = Math.max(1, Math.ceil(history[0].loss / 3));
+      const { ctx, x, y, bottom } = preparePlot(canvas, {
+        xMin: 0, xMax: xStep * 4, yMin: 0, yMax: yStep * 3,
+        xTicks: [0, xStep, xStep * 2, xStep * 3, xStep * 4],
+        yTicks: [0, yStep, yStep * 2, yStep * 3], xLabel: t.iteration, yLabel: t.mse
+      });
+      const currentY = y(history.at(-1).loss);
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(history[0].loss));
+      for (let index = 1; index < history.length; index++) {
+        ctx.lineTo(x(index), y(history[index].loss));
+      }
+      ctx.lineTo(x(iteration), bottom);
+      ctx.lineTo(x(0), bottom);
+      ctx.closePath();
+      ctx.fillStyle = '#eee9ff';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x(0), y(history[0].loss));
+      for (let index = 1; index < history.length; index++) {
+        ctx.lineTo(x(index), y(history[index].loss));
+      }
+      ctx.strokeStyle = palette.line;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      dot(ctx, x(iteration), currentY, 3.5, palette.line);
+    }
+
+    function render() {
+      const iteration = history.length - 1;
+      const { slope, intercept } = model;
+      const displayedSlope = Math.round(slope * 1000) / 1000 || 0;
+      const displayedIntercept = Math.round(intercept * 1000) / 1000 || 0;
+      const interceptSign = displayedIntercept < 0 ? ' − ' : ' + ';
+      ui.equation.textContent = 'ŷ = ' + number.format(displayedSlope) + 'x' +
+        interceptSign + number.format(Math.abs(displayedIntercept));
+      ui.iteration.textContent = number.format(iteration);
+      ui.error.textContent = number.format(history.at(-1).loss);
+      ui.slope.textContent = number.format(displayedSlope);
+      ui.intercept.textContent = number.format(displayedIntercept);
+      ui['sample-count'].textContent = number.format(points.length) + ' ' + t.samples;
+      ui.step.disabled = timer !== null || Boolean(completion);
+      const status = completion || (timer !== null ? 'running' : (iteration ? 'paused' : 'ready'));
+      const playLabel = { running: 'pause', ready: 'play', paused: 'resume', stabilized: 'trainAgain', limit: 'trainAgain' };
+      ui.play.textContent = t[playLabel[status]];
+      if (ui.status.textContent !== t[status]) ui.status.textContent = t[status];
+      renderPrediction();
+      drawFit();
+      drawLoss();
+    }
+
+    ui.play.addEventListener('click', toggleTraining);
+    ui.step.addEventListener('click', advance);
+    ui.reset.addEventListener('click', reset);
+    ui.dataset.addEventListener('change', reset);
+    ui.rate.addEventListener('input', showRate);
+    ui.residuals.addEventListener('change', () => {
+      ui['residual-key'].hidden = !ui.residuals.checked;
+      drawFit();
+    });
+    ui['prediction-x'].addEventListener('input', updatePrediction);
+    ui['prediction-form'].addEventListener('submit', event => {
+      event.preventDefault();
+      updatePrediction();
+    });
+    for (const button of viewButtons) {
+      button.addEventListener('click', () => {
+        ui.workspace.dataset.view = button.dataset.view;
+        for (const option of viewButtons) {
+          option.setAttribute('aria-pressed', String(option === button));
+        }
+      });
+    }
+    ui.help.addEventListener('click', () => ui.explanation.showModal());
+    ui.language.addEventListener('click', () => {
+      setLanguage(language === 'es' ? 'en' : 'es');
+      try {
+        localStorage.setItem(preferenceKey, language);
+      } catch {
+        // The switch also works when storage is disabled.
+      }
+    });
+
+    let savedLanguage;
+    try {
+      savedLanguage = localStorage.getItem(preferenceKey) ?? localStorage.getItem('edu-tools-linear-regression-language');
+    } catch {
+      // Opening the page locally can restrict access to Web Storage.
+    }
+    const urlLanguage = new URLSearchParams(location.search).get('lang');
+    setLanguage([urlLanguage, savedLanguage].find(value => value === 'es' || value === 'en') || 'es');
+    reset();
+    const resizeObserver = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        if (target === ui['fit-chart']) drawFit();
+        else drawLoss();
+      }
+    });
+    resizeObserver.observe(ui['fit-chart']);
+    resizeObserver.observe(ui['loss-chart']);
+  </script>
+</body>
+</html>

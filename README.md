@@ -19,6 +19,7 @@ El repositorio incluye actualmente:
 - `sus-calculator.html`: calculadora grupal del System Usability Scale con tabla de respuestas, puntuaciones individuales, media y curva interactiva de percentil y grade.
 - `probability_distribution_function.html`: simulacion interactiva de distribuciones de probabilidad y ley de los grandes numeros.
 - `population-sampling.html`: demostración de muestreo sin reemplazo con una población finita, un histograma interactivo y medidas de la muestra y la población.
+- `linear-regression.html`: demo bilingüe de regresión lineal con entrenamiento paso a paso, gráficos del ajuste y del error, y predicciones interactivas.
 - `hpi-theory-hub.html`: hub de teoria, videos, vocabulario y recursos organizados por secciones.
 - `programming-vocabulary.html`: editor Python con resaltado de sintaxis, definiciones al pasar el cursor, exploracion de once conceptos de programacion y selector espanol/ingles. Incluye copia y restauracion del ejemplo; no ejecuta el codigo.
 - `computational-complexity.html`: interactive Python matrix multiplication example with exact operation counts, time and space growth charts, and an explanation of Big O.
